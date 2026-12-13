@@ -219,6 +219,7 @@ public sealed partial class MainViewModel : ViewModelBase
             () => MapRoot?.Parent != null);
         LoadDrives();
         InitSearch();
+        InitInstallCatalog();
 
         BuildMaintenanceTasks();
 
@@ -1305,6 +1306,7 @@ public sealed partial class MainViewModel : ViewModelBase
         UpdateScanStats();              // шапка анализа: «из N · %» на новом языке
         LoadDrives();                   // пересобрать подписи дисков на новом языке
         OnSearchLanguageChanged();
+        RefreshInstallLocalization();
         RecColumns.RaiseLocalized();
         AppsSort.RaiseLocalized();
         BuildHardwareCards();           // «Железо» + плитки сводки - из уже прочитанных данных, без повторного опроса

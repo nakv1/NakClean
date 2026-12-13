@@ -173,6 +173,12 @@
                         <TextBlock Text="{Binding [nav_apps], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
+                <RadioButton x:Name="NavInstall" Style="{StaticResource NavButton}" GroupName="nav">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="📦" FontSize="16"/>
+                        <TextBlock Text="{Binding [nav_install], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </RadioButton>
                 <RadioButton x:Name="NavFiles" Style="{StaticResource NavButton}" GroupName="nav">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="🔎" FontSize="16"/>
@@ -535,6 +541,17 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <!-- Онлайн-поиск по всей базе Winget (появляется, только когда введён запрос ≥2 символов) -->
+                                <StackPanel HorizontalAlignment="Center" Margin="0,12,0,16"
+                                            Visibility="{Binding CanSearchWingetOnline, Converter={StaticResource BoolVis}}">
+                                    <Button Content="{Binding WingetSearchBtnText}" Style="{StaticResource AccentButton}"
+                                            Padding="18,9" FontSize="13" HorizontalAlignment="Center"
+                                            Command="{Binding SearchWingetOnlineCommand}"/>
+                                    <TextBlock Text="{Binding WingetSearchNote}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                                               Visibility="{Binding HasWingetSearchNote, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
 
@@ -1211,6 +1228,457 @@
                                 <Button Content="{Binding [lo_remove], Source={x:Static loc:Loc.I}}" Style="{StaticResource DangerButton}" Padding="16,8"
                                         Command="{Binding RemoveLeftoversCommand}"/>
                             </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ===== Страница: Установка программ (каталог Winget + С этого ПК) ===== -->
+                <Grid Visibility="{Binding IsChecked, ElementName=NavInstall, Converter={StaticResource BoolVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Шапка + статус Winget -->
+                    <Grid Grid.Row="0" Margin="6,4,6,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding [hdr_install], Source={x:Static loc:Loc.I}}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,8,0"
+                                    Command="{Binding ShowInstallIntroCommand}"
+                                    ToolTip="{Binding [ins_wg_tip], Source={x:Static loc:Loc.I}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding WingetStatusBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="{Binding WingetStatusText}" FontSize="12.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Content="↻" Style="{StaticResource GhostButton}" Padding="11,6"
+                                    Command="{Binding RefreshCatalogCommand}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Подвкладки: Каталог | С этого ПК -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="6,0,0,8">
+                        <RadioButton x:Name="InstTabCatalog" Content="{Binding [ins_tab_catalog], Source={x:Static loc:Loc.I}}"
+                                     Style="{StaticResource NavButton}" GroupName="instsub" IsChecked="True"/>
+                        <RadioButton x:Name="InstTabPc" Content="{Binding [ins_tab_pc], Source={x:Static loc:Loc.I}}"
+                                     Style="{StaticResource NavButton}" GroupName="instsub"/>
+                    </StackPanel>
+
+                    <!-- ===== Подвкладка 1: Каталог ===== -->
+                    <Grid Grid.Row="2" Visibility="{Binding IsChecked, ElementName=InstTabCatalog, Converter={StaticResource BoolVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Поиск по каталогу -->
+                        <Grid Grid.Row="0" Margin="6,0,6,8">
+                            <TextBox Style="{StaticResource DarkTextBox}" Padding="24,0,30,0" Height="36" FontSize="13.5" VerticalContentAlignment="Center"
+                                     Text="{Binding InstallSearch, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Return" Command="{Binding SearchWingetOnlineCommand}"/>
+                                    <KeyBinding Key="Escape" Command="{Binding ClearInstallSearchCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="🔎" FontSize="13" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False"/>
+                            <TextBlock Text="{Binding InstallSearchHint}" FontSize="13" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Left" Margin="36,0,34,0" IsHitTestVisible="False"
+                                       Visibility="{Binding InstallSearchEmpty, Converter={StaticResource BoolVis}}"/>
+                            <Button Content="✕" Width="26" Height="26" BorderThickness="0" Background="Transparent" Cursor="Hand"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11.5"
+                                    Foreground="{DynamicResource MutedBrush}" Command="{Binding ClearInstallSearchCommand}"
+                                    Visibility="{Binding InstallSearchEmpty, Converter={StaticResource InvBoolVis}}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="Transparent" CornerRadius="6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <!-- Тулбар действий + ? справка об экспорте/импорте -->
+                        <Grid Grid.Row="1" Margin="6,0,6,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="{Binding InstallBtnText}" Style="{StaticResource AccentButton}" Padding="14,7" FontSize="13"
+                                        Margin="0,0,8,0" Command="{Binding InstallSelectedCommand}"/>
+                                <Button Content="{Binding [ins_btn_uninstall], Source={x:Static loc:Loc.I}}" Style="{StaticResource DangerButton}" Padding="13,7" FontSize="13"
+                                        Margin="0,0,8,0" Command="{Binding UninstallSelectedCommand}"/>
+                                <Button Content="{Binding [ins_btn_export], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="12,7" FontSize="13"
+                                        Margin="0,0,6,0" Command="{Binding ExportInstallListCommand}"/>
+                                <Button Content="{Binding [ins_btn_import], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="12,7" FontSize="13"
+                                        Margin="0,0,6,0" Command="{Binding ImportInstallListCommand}"/>
+                                <Button Content="?" Style="{StaticResource GhostButton}" Width="30" Height="30" Padding="0" FontSize="13" FontWeight="Bold"
+                                        Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0"
+                                        Command="{Binding ShowTransferHelpCommand}"
+                                        ToolTip="{Binding [ins_transfer_tip], Source={x:Static loc:Loc.I}}"/>
+                                <Button Content="{Binding [ins_btn_clear], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="10,7" FontSize="12.5"
+                                        Command="{Binding ClearCatalogSelectionCommand}"
+                                        Visibility="{Binding HasInstallSelection, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding InstallSilent}" IsEnabled="{Binding InstallNotBusy}"
+                                      Content="{Binding [ins_silent], Source={x:Static loc:Loc.I}}"
+                                      ToolTip="{Binding [ins_silent_tip], Source={x:Static loc:Loc.I}}"
+                                      VerticalAlignment="Center" Margin="10,0,2,0" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+                        </Grid>
+
+                        <!-- Фильтр по категориям -->
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding CatalogChips}" Margin="6,0,6,8">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,6,4" Cursor="Hand"
+                                            Command="{Binding DataContext.SelectCatalogCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Key}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="chip" CornerRadius="8" Padding="11,5" BorderThickness="1"
+                                                        Background="{DynamicResource CtrlFillBrush}" BorderBrush="{DynamicResource CtrlBorderBrush}">
+                                                    <TextBlock x:Name="txt" Text="{Binding Title}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Active}" Value="True">
+                                                        <Setter TargetName="chip" Property="Background" Value="#20DDB44B"/>
+                                                        <Setter TargetName="chip" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                        <Setter TargetName="txt" Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                                        <Setter TargetName="txt" Property="FontWeight" Value="SemiBold"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="chip" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Каталог карточек по категориям (2 колонки в обычном окне, 3 - в развёрнутом) -->
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="2,0,4,6">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [ins_empty], Source={x:Static loc:Loc.I}}" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="13.5" Margin="8,24" HorizontalAlignment="Center"
+                                           Visibility="{Binding HasCatalogMatches, Converter={StaticResource InvBoolVis}}"/>
+                                <ItemsControl ItemsSource="{Binding CatalogGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,12">
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="6,4,0,7"/>
+                                                <ItemsControl ItemsSource="{Binding Items}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Columns="{Binding DataContext.CatalogColumns, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource CardSurface}" CornerRadius="12"
+                                                                    BorderBrush="{Binding CardBorder}" BorderThickness="1"
+                                                                    Margin="5" Padding="12,11" Cursor="Hand">
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleCommand}"/>
+                                                                </Border.InputBindings>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+
+                                                                    <CheckBox Grid.Column="0" IsChecked="{Binding Selected}"
+                                                                              IsEnabled="{Binding DataContext.InstallNotBusy, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                                                    <!-- Иконка программы (вшитая PNG или аккуратная буква для импортированных) -->
+                                                                    <Grid Grid.Column="1" Width="34" Height="34" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                                        <Image Source="{Binding Icon}" Width="34" Height="34"
+                                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                                               Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}"/>
+                                                                        <Border CornerRadius="9" Background="#20DDB44B" BorderBrush="#44DDB44B" BorderThickness="1"
+                                                                                Visibility="{Binding HasIcon, Converter={StaticResource InvBoolVis}}">
+                                                                            <TextBlock Text="{Binding FallbackLetter}" FontSize="15" FontWeight="Bold"
+                                                                                       Foreground="{DynamicResource AccentTextBrush}"
+                                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                        </Border>
+                                                                    </Grid>
+
+                                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                                        <Grid>
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="Auto"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                                            <!-- Зелёная плашка «Установлено» -->
+                                                                            <Border Grid.Column="1" Background="#223DD68C" CornerRadius="6" Padding="7,2" Margin="6,0,0,0"
+                                                                                    VerticalAlignment="Center"
+                                                                                    Visibility="{Binding ShowInstalledBadge, Converter={StaticResource BoolVis}}">
+                                                                                <TextBlock Text="{Binding [ins_installed_badge], Source={x:Static loc:Loc.I}}"
+                                                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"/>
+                                                                            </Border>
+                                                                            <!-- Живой статус операции -->
+                                                                            <Border Grid.Column="1" Background="{Binding OpBadgeBg}" CornerRadius="6" Padding="7,2" Margin="6,0,0,0"
+                                                                                    VerticalAlignment="Center" ToolTip="{Binding OpDetail}"
+                                                                                    Visibility="{Binding HasOpBadge, Converter={StaticResource BoolVis}}">
+                                                                                <TextBlock Text="{Binding OpBadgeText}" FontSize="10.5" FontWeight="SemiBold"
+                                                                                           Foreground="{Binding OpBadgeBrush}"/>
+                                                                            </Border>
+                                                                            <!-- Кликабельная плашка «Ошибка» (открывает понятную причину) -->
+                                                                            <Button Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center" Cursor="Hand"
+                                                                                    Command="{Binding ShowErrorCommand}"
+                                                                                    ToolTip="{Binding [ins_err_tip], Source={x:Static loc:Loc.I}}"
+                                                                                    Visibility="{Binding IsFailedBadge, Converter={StaticResource BoolVis}}">
+                                                                                <Button.Template>
+                                                                                    <ControlTemplate TargetType="Button">
+                                                                                        <Border Background="{Binding OpBadgeBg}" BorderBrush="{Binding OpBadgeBrush}"
+                                                                                                BorderThickness="1" CornerRadius="6" Padding="7,1">
+                                                                                            <TextBlock Text="{Binding OpBadgeText}" FontSize="10.5" FontWeight="SemiBold"
+                                                                                                       Foreground="{Binding OpBadgeBrush}"/>
+                                                                                        </Border>
+                                                                                    </ControlTemplate>
+                                                                                </Button.Template>
+                                                                            </Button>
+                                                                        </Grid>
+                                                                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
+                                                                                   ToolTip="{Binding Description}"/>
+                                                                        <TextBlock Text="{Binding IdText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                                                   Opacity="0.82" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                                    </StackPanel>
+
+                                                                    <Button Grid.Column="3" Content="↗" BorderThickness="0" Background="Transparent" Cursor="Hand"
+                                                                            Padding="7,4" FontSize="15" VerticalAlignment="Center"
+                                                                            Foreground="{DynamicResource AccentTextBrush}"
+                                                                            Command="{Binding OpenUrlCommand}"
+                                                                            Visibility="{Binding HasUrl, Converter={StaticResource BoolVis}}"
+                                                                            ToolTip="{Binding [ins_open_site], Source={x:Static loc:Loc.I}}">
+                                                                        <Button.Template>
+                                                                            <ControlTemplate TargetType="Button">
+                                                                                <Border x:Name="b" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                                </Border>
+                                                                                <ControlTemplate.Triggers>
+                                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                                        <Setter TargetName="b" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                                                                    </Trigger>
+                                                                                </ControlTemplate.Triggers>
+                                                                            </ControlTemplate>
+                                                                        </Button.Template>
+                                                                    </Button>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Онлайн-поиск по всей базе Winget (появляется, только когда введён запрос ≥2 символов) -->
+                                <StackPanel HorizontalAlignment="Center" Margin="0,12,0,16"
+                                            Visibility="{Binding CanSearchWingetOnline, Converter={StaticResource BoolVis}}">
+                                    <Button Content="{Binding WingetSearchBtnText}" Style="{StaticResource AccentButton}"
+                                            Padding="18,9" FontSize="13" HorizontalAlignment="Center"
+                                            Command="{Binding SearchWingetOnlineCommand}"/>
+                                    <TextBlock Text="{Binding WingetSearchNote}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                                               Visibility="{Binding HasWingetSearchNote, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ===== Подвкладка 2: С этого ПК (сбор своего набора на будущее) ===== -->
+                    <Grid Grid.Row="2" Visibility="{Binding IsChecked, ElementName=InstTabPc, Converter={StaticResource BoolVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Text="{Binding PcAppsNote}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                   Margin="6,0,6,8" TextWrapping="Wrap"/>
+
+                        <!-- Поиск по установленным на этом ПК -->
+                        <Grid Grid.Row="1" Margin="6,0,6,8">
+                            <TextBox Style="{StaticResource DarkTextBox}" Padding="24,0,30,0" Height="36" FontSize="13.5" VerticalContentAlignment="Center"
+                                     Text="{Binding PcSearch, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Escape" Command="{Binding ClearPcSearchCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <TextBlock Text="🔎" FontSize="13" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False"/>
+                            <TextBlock Text="{Binding [ins_pc_search], Source={x:Static loc:Loc.I}}" FontSize="13" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Left" Margin="36,0,34,0" IsHitTestVisible="False"
+                                       Visibility="{Binding PcSearchEmpty, Converter={StaticResource BoolVis}}"/>
+                            <Button Content="✕" Width="26" Height="26" BorderThickness="0" Background="Transparent" Cursor="Hand"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11.5"
+                                    Foreground="{DynamicResource MutedBrush}" Command="{Binding ClearPcSearchCommand}"
+                                    Visibility="{Binding PcSearchEmpty, Converter={StaticResource InvBoolVis}}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="Transparent" CornerRadius="6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <!-- Тулбар «С этого ПК» -->
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="6,0,6,8">
+                            <Button Content="{Binding PcExportBtnText}" Style="{StaticResource AccentButton}" Padding="14,7" FontSize="13"
+                                    Margin="0,0,8,0" Command="{Binding ExportPcListCommand}"/>
+                            <Button Content="{Binding [ins_pc_all], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="12,7" FontSize="13"
+                                    Margin="0,0,8,0" Command="{Binding PcSelectAllCommand}"/>
+                            <Button Content="{Binding [ins_pc_none], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="12,7" FontSize="13"
+                                    Margin="0,0,8,0" Command="{Binding PcSelectNoneCommand}"/>
+                            <Button Content="?" Style="{StaticResource GhostButton}" Width="30" Height="30" Padding="0" FontSize="13" FontWeight="Bold"
+                                    Foreground="{DynamicResource AccentTextBrush}"
+                                    Command="{Binding ShowTransferHelpCommand}"
+                                    ToolTip="{Binding [ins_transfer_tip], Source={x:Static loc:Loc.I}}"/>
+                        </StackPanel>
+
+                        <!-- Список программ этого ПК с Winget ID -->
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="2,0,4,6">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [ins_pc_empty], Source={x:Static loc:Loc.I}}" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="13.5" Margin="8,24" HorizontalAlignment="Center"
+                                           Visibility="{Binding HasPcMatches, Converter={StaticResource InvBoolVis}}"/>
+                                <ItemsControl ItemsSource="{Binding PcAppsView}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="{Binding DataContext.CatalogColumns, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardSurface}" CornerRadius="12"
+                                                    BorderBrush="{Binding CardBorder}" BorderThickness="1"
+                                                    Margin="5" Padding="12,10" Cursor="Hand">
+                                                <Border.InputBindings>
+                                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleCommand}"/>
+                                                </Border.InputBindings>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                                    <Grid Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center" Margin="0,0,11,0">
+                                                        <Image Source="{Binding Icon}" Width="32" Height="32"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               Visibility="{Binding HasIcon, Converter={StaticResource BoolVis}}"/>
+                                                        <Border CornerRadius="8" Background="#1CDDB44B" BorderBrush="#40DDB44B" BorderThickness="1"
+                                                                Visibility="{Binding HasIcon, Converter={StaticResource InvBoolVis}}">
+                                                            <TextBlock Text="{Binding FallbackLetter}" FontSize="14" FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AccentTextBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Version}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                                       Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                       Visibility="{Binding HasVersion, Converter={StaticResource BoolVis}}"/>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding IdText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                                   Opacity="0.82" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Онлайн-поиск по всей базе Winget (появляется, только когда введён запрос ≥2 символов) -->
+                                <StackPanel HorizontalAlignment="Center" Margin="0,12,0,16"
+                                            Visibility="{Binding CanSearchWingetOnline, Converter={StaticResource BoolVis}}">
+                                    <Button Content="{Binding WingetSearchBtnText}" Style="{StaticResource AccentButton}"
+                                            Padding="18,9" FontSize="13" HorizontalAlignment="Center"
+                                            Command="{Binding SearchWingetOnlineCommand}"/>
+                                    <TextBlock Text="{Binding WingetSearchNote}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                                               Visibility="{Binding HasWingetSearchNote, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Нижняя панель прогресса во время установки / удаления -->
+                    <Border Grid.Row="3" Style="{StaticResource Card}" Margin="6,6,6,2" Padding="16,12"
+                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                            Visibility="{Binding InstallBusy, Converter={StaticResource BoolVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding InstallProgressTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding InstallProgressSub}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,7"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ProgressBar Grid.Column="0" Height="6" Minimum="0" Maximum="100" Value="{Binding InstallProgress, Mode=OneWay}"
+                                                 Background="{DynamicResource TrackBrush}" BorderThickness="0"
+                                                 Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding InstallProgress, StringFormat={}{0}%}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{Binding [ins_cancel], Source={x:Static loc:Loc.I}}"
+                                    Style="{StaticResource DangerButton}" Padding="16,8" FontSize="13" VerticalAlignment="Center"
+                                    Command="{Binding CancelInstallCommand}"/>
                         </Grid>
                     </Border>
                 </Grid>
@@ -2040,6 +2508,17 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <!-- Онлайн-поиск по всей базе Winget (появляется, только когда введён запрос ≥2 символов) -->
+                                <StackPanel HorizontalAlignment="Center" Margin="0,12,0,16"
+                                            Visibility="{Binding CanSearchWingetOnline, Converter={StaticResource BoolVis}}">
+                                    <Button Content="{Binding WingetSearchBtnText}" Style="{StaticResource AccentButton}"
+                                            Padding="18,9" FontSize="13" HorizontalAlignment="Center"
+                                            Command="{Binding SearchWingetOnlineCommand}"/>
+                                    <TextBlock Text="{Binding WingetSearchNote}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"
+                                               Visibility="{Binding HasWingetSearchNote, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
 
@@ -2445,6 +2924,113 @@
                         </TextBlock>
                     </StackPanel>
                 </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Уведомление при первом открытии вкладки «Установка программ» ===== -->
+        <Grid x:Name="InstallIntroLayer" Grid.Row="1" Panel.ZIndex="905" Background="#59000000"
+              Visibility="{Binding ShowInstallIntro, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource Card}" Width="470" Padding="28,24,28,22"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="InstallIntroScale" ScaleX="1" ScaleY="1"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <Border Width="58" Height="58" CornerRadius="29" Background="#1FDDB44B"
+                            BorderBrush="#55DDB44B" BorderThickness="1" HorizontalAlignment="Center">
+                        <TextBlock Text="⬇" FontSize="26" Foreground="{DynamicResource AccentTextBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{Binding [ins_intro_title], Source={x:Static loc:Loc.I}}" FontSize="20" FontWeight="Bold"
+                               Margin="0,14,0,0" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding [ins_intro_sub], Source={x:Static loc:Loc.I}}" FontSize="13"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+
+                    <TextBlock Text="{Binding [ins_intro_desc], Source={x:Static loc:Loc.I}}" FontSize="12.5"
+                               Margin="0,16,0,0" TextWrapping="Wrap" LineHeight="19"/>
+
+                    <!-- Статус Winget -->
+                    <Border Background="{DynamicResource TrackBrush}" CornerRadius="11" Padding="14,12" Margin="0,16,0,0"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="Winget" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding [ins_intro_wg_desc], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding WingetIntroBadge}" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{Binding WingetStatusBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Кнопки -->
+                    <Button Content="{Binding [ins_intro_get_wg], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
+                            Padding="0,10" HorizontalAlignment="Stretch" Margin="0,14,0,0"
+                            Command="{Binding OpenWingetPageCommand}"
+                            Visibility="{Binding WingetMissing, Converter={StaticResource BoolVis}}"/>
+                    <Button Content="{Binding [ins_intro_ok], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}"
+                            Padding="0,11" HorizontalAlignment="Stretch" Margin="0,12,0,0"
+                            Command="{Binding CloseInstallIntroCommand}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== Справка: Как работает Экспорт и Импорт списка программ ===== -->
+        <Grid x:Name="TransferHelpLayer" Grid.Row="1" Panel.ZIndex="906" Background="#59000000"
+              Visibility="{Binding ShowTransferHelp, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource Card}" Width="470" Padding="28,24,28,22"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="TransferHelpScale" ScaleX="1" ScaleY="1"/>
+                </Border.RenderTransform>
+                <StackPanel>
+                    <Border Width="54" Height="54" CornerRadius="27" Background="#1FDDB44B"
+                            BorderBrush="#55DDB44B" BorderThickness="1" HorizontalAlignment="Center">
+                        <TextBlock Text="?" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="{Binding [ins_help_title], Source={x:Static loc:Loc.I}}" FontSize="19" FontWeight="Bold"
+                               Margin="0,14,0,0" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding [ins_help_sub], Source={x:Static loc:Loc.I}}" FontSize="13"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+
+                    <StackPanel Margin="0,16,0,0">
+                        <Border Background="{DynamicResource TrackBrush}" CornerRadius="10" Padding="13,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [ins_help_s1_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding [ins_help_s1_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource TrackBrush}" CornerRadius="10" Padding="13,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [ins_help_s2_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding [ins_help_s2_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource TrackBrush}" CornerRadius="10" Padding="13,10">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [ins_help_s3_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding [ins_help_s3_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Button Content="{Binding [ins_help_ok], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}"
+                            Padding="0,11" HorizontalAlignment="Stretch" Margin="0,16,0,0"
+                            Command="{Binding CloseTransferHelpCommand}"/>
+                </StackPanel>
             </Border>
         </Grid>
 

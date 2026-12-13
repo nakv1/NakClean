@@ -30,7 +30,12 @@ public partial class MainWindow : Window
         if (Vm is { } vm)
             vm.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(MainViewModel.ShowWhatsNew)) AnimateModal(vm.ShowWhatsNew);
+                if (e.PropertyName == nameof(MainViewModel.ShowWhatsNew))
+                    AnimateModal(ModalLayer, ModalScale, vm.ShowWhatsNew);
+                else if (e.PropertyName == nameof(MainViewModel.ShowInstallIntro))
+                    AnimateModal(InstallIntroLayer, InstallIntroScale, vm.ShowInstallIntro);
+                else if (e.PropertyName == nameof(MainViewModel.ShowTransferHelp))
+                    AnimateModal(TransferHelpLayer, TransferHelpScale, vm.ShowTransferHelp);
             };
         CheckWhatsNew();
 
@@ -49,6 +54,8 @@ public partial class MainWindow : Window
         NavCheck.Checked += (_, _) => Vm?.EnsureHealthLoaded();
         NavStartup.Checked += (_, _) => Vm?.EnsureStartupLoaded();
         NavApps.Checked += (_, _) => Vm?.EnsureAppsLoaded();
+        NavInstall.Checked += (_, _) => Vm?.EnsureInstallLoaded(_settings);
+        InstTabPc.Checked += (_, _) => Vm?.EnsurePcAppsShown();
         NavDiag.Checked += (_, _) => Vm?.EnsureDiagnosticsLoaded();
         NavMaint.Checked += (_, _) => Vm?.EnsureMaintenanceLoaded();
         RgTabBackups.Checked += (_, _) => Vm?.RefreshBackups();
@@ -65,18 +72,34 @@ public partial class MainWindow : Window
 
         // плавный fade контента при смене вкладки
         foreach (var nav in new[] { NavDash, NavCheck, NavClean, NavOptimize, NavMaint,
-                                    NavRegistry, NavStartup, NavApps, NavFiles, NavRecovery, NavDiag, NavAbout })
+                                    NavRegistry, NavStartup, NavApps, NavInstall, NavFiles, NavRecovery, NavDiag, NavAbout })
             nav.Checked += (_, _) => FadeContent();
+
+        // адаптивное число колонок каталога: 2 просторные в обычном окне, 3 - в широком/развёрнутом
+        SizeChanged += (_, _) =>
+        {
+            if (Vm is { } m) m.CatalogColumns = ActualWidth >= 1320 ? 3 : 2;
+        };
     }
 
     private void FadeContent()
     {
+        // Если поверх открывается модальное окно - не запускаем параллельную анимацию контента (без рывков)
+        if (Vm is { ShowInstallIntro: true } or { ShowWhatsNew: true } or { ShowTransferHelp: true })
+        {
+            ContentHost.BeginAnimation(OpacityProperty, null);
+            ContentHost.Opacity = 1;
+            ContentHostMove.BeginAnimation(TranslateTransform.YProperty, null);
+            ContentHostMove.Y = 0;
+            return;
+        }
+
         var ease = new System.Windows.Media.Animation.CubicEase
         { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
 
-        var fade = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200))
         { EasingFunction = ease };
-        var slide = new System.Windows.Media.Animation.DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(240))
+        var slide = new System.Windows.Media.Animation.DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(200))
         { EasingFunction = ease };
 
         ContentHost.BeginAnimation(OpacityProperty, fade);
@@ -85,32 +108,30 @@ public partial class MainWindow : Window
 
     private MainViewModel? Vm => DataContext as MainViewModel;
 
-    // главная карточка: программа за ней плавно размывается и возвращается в фокус.
-    // Размытие висит только пока карточка открыта - иначе весь текст стал бы мутнее.
-    private void AnimateModal(bool open)
+    // Главная карточка: фон кэшируется в GPU-текстуру (BitmapCache) и размывается ОДИН раз,
+    // а не пересчитывает BlurEffect на каждом кадре - поэтому нет пролагов даже на большом мониторе.
+    private void AnimateModal(UIElement layer, ScaleTransform scale, bool open)
     {
         var ease = new System.Windows.Media.Animation.CubicEase
         { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-        var dur = TimeSpan.FromMilliseconds(open ? 260 : 180);
+        var dur = TimeSpan.FromMilliseconds(160);
 
         if (open)
         {
-            var blur = new System.Windows.Media.Effects.BlurEffect
-            { Radius = 0, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
-            BodyGrid.Effect = blur;
-            blur.BeginAnimation(System.Windows.Media.Effects.BlurEffect.RadiusProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(0, 9, dur) { EasingFunction = ease });
+            if (BodyGrid.CacheMode is null) BodyGrid.CacheMode = new BitmapCache();
+            if (BodyGrid.Effect is null)
+                BodyGrid.Effect = new System.Windows.Media.Effects.BlurEffect
+                { Radius = 7, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
 
-            ModalLayer.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, dur));
-            var pop = new System.Windows.Media.Animation.DoubleAnimation(0.94, 1, dur) { EasingFunction = ease };
-            ModalScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-            ModalScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+            layer.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, dur));
+            var pop = new System.Windows.Media.Animation.DoubleAnimation(0.96, 1, dur) { EasingFunction = ease };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
         }
-        else if (BodyGrid.Effect is System.Windows.Media.Effects.BlurEffect b)
+        else if (Vm?.ShowWhatsNew != true && Vm?.ShowInstallIntro != true && Vm?.ShowTransferHelp != true)
         {
-            var back = new System.Windows.Media.Animation.DoubleAnimation(b.Radius, 0, dur) { EasingFunction = ease };
-            back.Completed += (_, _) => { if (Vm?.ShowWhatsNew != true) BodyGrid.Effect = null; };
-            b.BeginAnimation(System.Windows.Media.Effects.BlurEffect.RadiusProperty, back);
+            BodyGrid.Effect = null;
+            BodyGrid.CacheMode = null;
         }
     }
 

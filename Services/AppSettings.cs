@@ -12,6 +12,9 @@ public sealed class AppSettings
     // версия при прошлом запуске - чтобы после обновления показать «Что нового»
     public string LastVersion { get; set; } = "";
 
+    // приветственное уведомление во вкладке «Установка программ» уже показано
+    public bool InstallIntroSeen { get; set; }
+
     private static string PathFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "NakClean", "settings.json");
