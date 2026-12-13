@@ -1896,12 +1896,22 @@
                             <Button Content="{Binding [fs_browse], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding BrowseFolderCommand}"/>
                             <Button Content="{Binding [fs_analyze], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}" Padding="18,8" Command="{Binding AnalyzeCommand}"/>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Visibility="{Binding IsChecked, ElementName=FlModeDuplicates, Converter={StaticResource BoolVis}}">
+                            <ComboBox Width="220" Style="{StaticResource DarkCombo}" ItemContainerStyle="{StaticResource DarkComboItem}"
+                                      ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" Margin="0,0,8,0"/>
+                            <ComboBox Width="108" Style="{StaticResource DarkCombo}" ItemContainerStyle="{StaticResource DarkComboItem}"
+                                      ItemsSource="{Binding DupMinSizes}" SelectedItem="{Binding SelectedDupMinSize}" Margin="0,0,8,0"/>
+                            <Button Content="{Binding [dup_folder], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding BrowseDupFolderCommand}"/>
+                            <Button Content="{Binding DupScanBtnText}" Style="{StaticResource AccentButton}" Padding="16,8" Command="{Binding ScanDuplicatesCommand}"/>
+                        </StackPanel>
                     </Grid>
 
-                    <!-- Режим: анализ места / поиск по имени -->
+                    <!-- Режим: анализ места / поиск по имени / дубликаты -->
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="6,0,0,8">
                         <RadioButton x:Name="FlModeAnalyze" Content="{Binding [fl_mode_analyze], Source={x:Static loc:Loc.I}}" Style="{StaticResource NavButton}" GroupName="filesmode" IsChecked="True"/>
                         <RadioButton x:Name="FlModeSearch" Content="{Binding [fl_mode_search], Source={x:Static loc:Loc.I}}" Style="{StaticResource NavButton}" GroupName="filesmode"/>
+                        <RadioButton x:Name="FlModeDuplicates" Content="{Binding [fl_mode_dup], Source={x:Static loc:Loc.I}}" Style="{StaticResource NavButton}" GroupName="filesmode"/>
                     </StackPanel>
 
                     <!-- Сводка по тому -->
@@ -2270,6 +2280,149 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                             </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ===== Режим: Поиск дубликатов ===== -->
+                    <Grid Grid.Row="2" Grid.RowSpan="3"
+                          Visibility="{Binding IsChecked, ElementName=FlModeDuplicates, Converter={StaticResource BoolVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Сводка + прогресс + кнопки управления (видна во время скана и когда есть результаты) -->
+                        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="6,0,6,8" Padding="16,11"
+                                Visibility="{Binding ShowDupSummaryBar, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding DupStatusLine, Mode=OneWay}"/><Run Text="{Binding DupWastedBadge, Mode=OneWay}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/><Run Text="{Binding DupElapsedText, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" FontWeight="Normal"/>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding [dup_hint], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                                Visibility="{Binding HasDupGroups, Converter={StaticResource BoolVis}}">
+                                        <Button Content="{Binding [dup_mark_extras], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
+                                                Padding="12,7" Margin="0,0,8,0" Command="{Binding MarkDupExtrasCommand}"/>
+                                        <Button Content="{Binding [dup_clear], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
+                                                Padding="11,7" Margin="0,0,8,0" Command="{Binding ClearDupSelectionCommand}"/>
+                                        <Button Content="{Binding DupDeleteBtnText}" Style="{StaticResource DangerButton}"
+                                                MinWidth="154" Padding="12,7" Command="{Binding DeleteDupSelectedCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Прогресс сканирования -->
+                                <StackPanel Margin="0,10,0,0" Visibility="{Binding DupBusy, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Text="{Binding DupProgressText}" FontSize="12" Foreground="{DynamicResource AccentTextBrush}"
+                                               Margin="0,0,0,5" TextTrimming="CharacterEllipsis"/>
+                                    <ProgressBar Height="6" Minimum="0" Maximum="100"
+                                                 Value="{Binding DupProgressPercent, Mode=OneWay}"
+                                                 IsIndeterminate="{Binding DupProgressIndeterminate, Mode=OneWay}"
+                                                 Background="{DynamicResource TrackBrush}" BorderThickness="0"
+                                                 Foreground="{StaticResource AccentBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Список групп дубликатов (виртуализированный ListBox для быстрой прокрутки) -->
+                        <ListBox Grid.Row="1" ItemsSource="{Binding DupGroups}" Margin="6,0"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                 Visibility="{Binding HasDupGroups, Converter={StaticResource BoolVis}}">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="Margin" Value="0"/>
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,4" Padding="14,11,14,10">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="·" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="8,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding MetaText}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding WastedText}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            </Grid>
+
+                                            <Border Height="1" Background="{DynamicResource CardBorderBrush}" Margin="0,0,0,4"/>
+
+                                            <ItemsControl ItemsSource="{Binding Files}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="Transparent" CornerRadius="8" Padding="4,5" Cursor="Hand"
+                                                                MouseLeftButtonDown="DupRow_MouseDown"
+                                                                PreviewMouseRightButtonUp="DupRow_RightClick">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
+                                                                <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding Folder}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                                                               Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                                <Border Grid.Column="2" Background="#2022B573" CornerRadius="7" Padding="9,2"
+                                                                        Margin="0,0,12,0" VerticalAlignment="Center"
+                                                                        Visibility="{Binding IsOriginal, Converter={StaticResource BoolVis}}">
+                                                                    <TextBlock Text="{Binding [dup_original], Source={x:Static loc:Loc.I}}"
+                                                                               FontSize="11" FontWeight="SemiBold" Foreground="#FF22B573"/>
+                                                                </Border>
+                                                                <TextBlock Grid.Column="3" Text="{Binding ModifiedText}" FontSize="11.5"
+                                                                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- Пустое состояние -->
+                        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="6,0" Padding="30"
+                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding DupEmptyVisible, Converter={StaticResource BoolVis}}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="🔎" FontSize="28" HorizontalAlignment="Center" Opacity="0.7"/>
+                                <TextBlock Text="{Binding DupStatusLine}" FontSize="14" FontWeight="SemiBold"
+                                           Margin="0,10,0,0" TextAlignment="Center"/>
+                                <TextBlock Text="{Binding [dup_hint], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Grid>

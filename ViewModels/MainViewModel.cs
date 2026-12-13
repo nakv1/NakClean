@@ -222,6 +222,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InitInstallCatalog();
         InitFeedback();
         InitPrivacy();
+        InitDuplicates();
 
         BuildMaintenanceTasks();
 
@@ -1313,6 +1314,7 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshInstallLocalization();
         RefreshFeedbackLocalization();
         RefreshPrivacyLocalization();
+        RefreshDuplicatesLocalization();
         RecColumns.RaiseLocalized();
         AppsSort.RaiseLocalized();
         BuildHardwareCards();           // «Железо» + плитки сводки - из уже прочитанных данных, без повторного опроса

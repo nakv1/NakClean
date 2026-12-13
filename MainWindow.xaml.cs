@@ -224,6 +224,7 @@ public partial class MainWindow : Window
         TreeRowVm t => t.FullPath,
         FileRowVm f => f.Path,
         SearchRowVm s => s.Path,
+        DupFileVm d => d.Path,
         _ => null,
     };
 
@@ -307,6 +308,24 @@ public partial class MainWindow : Window
         if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext is not SearchRowVm s) return;
         e.Handled = true;
         OpenSearchRow(s);
+    }
+
+    private void DupRow_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: DupFileVm dup })
+        {
+            e.Handled = true;
+            SelectInExplorer(dup.Path);
+        }
+    }
+
+    private void DupRow_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: DupFileVm dup } fe)
+        {
+            e.Handled = true;
+            ShowFileMenu(fe, dup.Path, isFolder: false);
+        }
     }
 
     private void SearchList_KeyDown(object sender, KeyEventArgs e)
