@@ -46,19 +46,37 @@ public static class OptimizationService
     public const string EfSecurity = "eff_security";     // снижает безопасность
     public const string EfConvenience = "eff_convenience"; // удобство / приватность
 
+    // группы подвкладки «Приватность»
+    public const string PrivTele = "priv_g_tele";
+    public const string PrivAds = "priv_g_ads";
+    public const string PrivAccess = "priv_g_access";
+
+    // метки эффекта / риска для «Приватности»
+    public const string PrivSafe = "priv_b_safe";
+    public const string PrivMaps = "priv_b_maps";
+    public const string PrivWarn = "priv_b_warn";
+
     private static RegistryKey Base(RegistryHive h) => RegistryKey.OpenBaseKey(h, RegistryView.Registry64);
 
-    /// <summary>Профили оптимизации: пресет → набор Id твиков. Отмечают твики, применяет пользователь.</summary>
+    /// <summary>Профили производительности: пресет → набор Id твиков. Отмечают твики, применяет пользователь.</summary>
     public static readonly Dictionary<string, string[]> Profiles = new()
     {
         // безопасный набор по умолчанию, без рисков
-        ["balanced"] = new[] { "anim", "transp", "tips", "startdelay", "explorerads", "menudelay", "recording", "widgets", "startads" },
+        ["balanced"] = new[] { "anim", "transp", "startdelay", "menudelay", "recording", "widgets" },
         // максимум отзывчивости/FPS (отключение фоновых, троттлинга, VBS)
         ["gaming"] = new[] { "menudelay", "anim", "transp", "startdelay", "recording", "gamedvr", "bgapps", "bgsearch", "netthrottle", "vbs" },
-        // меньше фона/телеметрии/назойливости (приватность и тишина)
-        ["quiet"] = new[] { "tips", "startads", "widgets", "telemetry", "activity", "diagtrack", "bgapps", "bgsearch" },
+        // минимум фоновой активности
+        ["quiet"] = new[] { "widgets", "bgapps", "bgsearch", "recording" },
     };
 
+    /// <summary>Безопасный рекомендуемый набор для «Приватности» (не трогает геолокацию, камеру и микрофон).</summary>
+    public static readonly HashSet<string> PrivacyRecommendedIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "telemetry", "diagtrack", "priv_feedback", "priv_typing", "activity",
+        "priv_bing", "priv_copilot", "startads", "tips", "priv_track"
+    };
+
+    /// <summary>Твики производительности (14 шт): скорость, отклик, игры и место на диске.</summary>
     public static List<Tweak> BuildTweaks() => new()
     {
         // ---------- Безопасно ----------
@@ -68,15 +86,9 @@ public static class OptimizationService
         Reg("transp", "tw_transp", "tw_transp_d", Safe, EfSmall,
             RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             "EnableTransparency", RegistryValueKind.DWord, 0, 1),
-        Reg("tips", "tw_tips", "tw_tips_d", Safe, EfConvenience,
-            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
-            "SubscribedContent-338389Enabled", RegistryValueKind.DWord, 0, 1),
         Reg("startdelay", "tw_startdelay", "tw_startdelay_d", Safe, EfSmall,
             RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize",
             "StartupDelayInMSec", RegistryValueKind.DWord, 0, null),
-        Reg("explorerads", "tw_explorerads", "tw_explorerads_d", Safe, EfConvenience,
-            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-            "ShowSyncProviderNotifications", RegistryValueKind.DWord, 0, 1),
         // мгновенное открытие меню - реально ощущается, риск ноль
         Reg("menudelay", "tw_menudelay", "tw_menudelay_d", Safe, EfSmall,
             RegistryHive.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay",
@@ -91,15 +103,6 @@ public static class OptimizationService
         Reg("widgets", "tw_widgets", "tw_widgets_d", Safe, EfSmall,
             RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Dsh",
             "AllowNewsAndInterests", RegistryValueKind.DWord, 0, null),
-        // реклама/«рекомендации» в Пуске - это приватность/чистота, не скорость
-        RegMulti("startads", "tw_startads", "tw_startads_d", Safe, EfConvenience,
-            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
-            {
-                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338393Enabled", RegistryValueKind.DWord, 0, 1),
-                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353694Enabled", RegistryValueKind.DWord, 0, 1),
-                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353696Enabled", RegistryValueKind.DWord, 0, 1),
-                (@"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", RegistryValueKind.DWord, 0, 1),
-            }),
 
         // ---------- Средне ----------
         Reg("gamedvr", "tw_gamedvr", "tw_gamedvr_d", Medium, EfSmall,
@@ -112,12 +115,6 @@ public static class OptimizationService
         Reg("bgsearch", "tw_bgsearch", "tw_bgsearch_d", Medium, EfSmall,
             RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Search",
             "BackgroundAppGlobalToggle", RegistryValueKind.DWord, 0, 1),
-        Reg("telemetry", "tw_telemetry", "tw_telemetry_d", Medium, EfConvenience,
-            RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-            "AllowTelemetry", RegistryValueKind.DWord, 0, null),
-        Reg("activity", "tw_activity", "tw_activity_d", Medium, EfConvenience,
-            RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System",
-            "EnableActivityFeed", RegistryValueKind.DWord, 0, null),
         // сетевой троттлинг MMCSS - помогает ТОЛЬКО связке звук/видео+сеть (стримы, онлайн)
         Reg("netthrottle", "tw_netthrottle", "tw_netthrottle_d", Medium, EfSmall,
             RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile",
@@ -132,9 +129,94 @@ public static class OptimizationService
         // ---------- Максимум ----------
         Svc("sysmain", "tw_sysmain", "tw_sysmain_d", Max, EfSmall, "SysMain"),
         Svc("wsearch", "tw_wsearch", "tw_wsearch_d", Max, EfSmall, "WSearch"),
-        Svc("diagtrack", "tw_diagtrack", "tw_diagtrack_d", Max, EfConvenience, "DiagTrack"),
         Hibernate(),
     };
+
+    /// <summary>Твики приватности Windows (13 шт): телеметрия, реклама/поиск/Copilot, доступ приложений.</summary>
+    public static List<Tweak> BuildPrivacyTweaks() => new()
+    {
+        // ---------- Телеметрия и диагностика ----------
+        Reg("telemetry", "priv_tele", "priv_tele_d", PrivTele, PrivSafe,
+            RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+            "AllowTelemetry", RegistryValueKind.DWord, 0, null),
+        Svc("diagtrack", "priv_diagtrack", "priv_diagtrack_d", PrivTele, PrivSafe, "DiagTrack"),
+        RegMultiHive("priv_feedback", "priv_feedback", "priv_feedback_d", PrivTele, PrivSafe,
+            new (RegistryHive, string, string, RegistryValueKind, object, object?)[]
+            {
+                (RegistryHive.CurrentUser, @"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", RegistryValueKind.DWord, 0, null),
+                (RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications", RegistryValueKind.DWord, 1, null),
+            }),
+        RegMulti("priv_typing", "priv_typing", "priv_typing_d", PrivTele, PrivSafe,
+            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
+            {
+                (@"Software\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", RegistryValueKind.DWord, 1, 0),
+                (@"Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", RegistryValueKind.DWord, 1, 0),
+                (@"Software\Microsoft\InputPersonalization\TrainedDataStore", "HarvestContacts", RegistryValueKind.DWord, 0, 1),
+            }),
+        RegMultiHive("activity", "priv_activity", "priv_activity_d", PrivTele, PrivSafe,
+            new (RegistryHive, string, string, RegistryValueKind, object, object?)[]
+            {
+                (RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", RegistryValueKind.DWord, 0, null),
+                (RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", RegistryValueKind.DWord, 0, null),
+                (RegistryHive.CurrentUser, @"Software\Microsoft\Clipboard", "EnableClipboardHistory", RegistryValueKind.DWord, 0, 1),
+            }),
+
+        // ---------- Реклама, поиск и ИИ-функции ----------
+        RegMulti("priv_bing", "priv_bing", "priv_bing_d", PrivAds, PrivSafe,
+            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
+            {
+                (@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", RegistryValueKind.DWord, 1, null),
+                (@"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", RegistryValueKind.DWord, 0, 1),
+            }),
+        RegMulti("priv_copilot", "priv_copilot", "priv_copilot_d", PrivAds, PrivSafe,
+            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
+            {
+                (@"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", RegistryValueKind.DWord, 1, null),
+                (@"Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", RegistryValueKind.DWord, 1, null),
+            }),
+        RegMulti("startads", "priv_startads", "priv_startads_d", PrivAds, PrivSafe,
+            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
+            {
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338393Enabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353694Enabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-353696Enabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", RegistryValueKind.DWord, 0, 1),
+            }),
+        RegMulti("tips", "priv_tips", "priv_tips_d", PrivAds, PrivSafe,
+            RegistryHive.CurrentUser, new (string, string, RegistryValueKind, object, object?)[]
+            {
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338389Enabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "RotatingLockScreenOverlayEnabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SoftLandingEnabled", RegistryValueKind.DWord, 0, 1),
+                (@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowSyncProviderNotifications", RegistryValueKind.DWord, 0, 1),
+            }),
+
+        // ---------- Доступ приложений и слежка ----------
+        Reg("priv_track", "priv_track", "priv_track_d", PrivAccess, PrivSafe,
+            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+            "Start_TrackProgs", RegistryValueKind.DWord, 0, 1),
+        Reg("priv_location", "priv_location", "priv_location_d", PrivAccess, PrivMaps,
+            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
+            "Value", RegistryValueKind.String, "Deny", "Allow"),
+        Reg("priv_camera", "priv_camera", "priv_camera_d", PrivAccess, PrivWarn,
+            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam",
+            "Value", RegistryValueKind.String, "Deny", "Allow"),
+        Reg("priv_mic", "priv_mic", "priv_mic_d", PrivAccess, PrivWarn,
+            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone",
+            "Value", RegistryValueKind.String, "Deny", "Allow"),
+    };
+
+    /// <summary>Все твики (производительность + приватность + совместимость со старыми записями журнала) для «Откатить всё».</summary>
+    public static List<Tweak> BuildAllTweaks()
+    {
+        var all = BuildTweaks();
+        all.AddRange(BuildPrivacyTweaks());
+        // совместимость со старыми записями changelog.json из 1.9.x, где explorerads был отдельным пунктом
+        all.Add(Reg("explorerads", "tw_explorerads", "tw_explorerads_d", Safe, EfConvenience,
+            RegistryHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+            "ShowSyncProviderNotifications", RegistryValueKind.DWord, 0, 1));
+        return all;
+    }
 
     // ---------- построители ----------
     private static Tweak Reg(string id, string nameKey, string descKey, string tierKey, string effectKey,
@@ -222,6 +304,57 @@ public static class OptimizationService
             Id = id, NameKey = nameKey, DescKey = descKey, TierKey = tierKey, EffectKey = effectKey,
             IsApplied = IsApplied, Apply = ApplyFn, Revert = RevertFn,
             Snapshot = () => SnapshotRegs(entries.Select(e => (hive, e.sub, e.val))),
+            Restore = RestoreRegs,
+        };
+    }
+
+    /// <summary>Твик, меняющий значения сразу в нескольких кустах реестра (HKCU + HKLM).</summary>
+    private static Tweak RegMultiHive(string id, string nameKey, string descKey, string tierKey, string effectKey,
+        (RegistryHive hive, string sub, string val, RegistryValueKind kind, object opt, object? def)[] entries)
+    {
+        bool IsApplied()
+        {
+            try
+            {
+                foreach (var e in entries)
+                {
+                    using var k = Base(e.hive).OpenSubKey(e.sub);
+                    var cur = k?.GetValue(e.val);
+                    if (cur == null || cur.ToString() != e.opt.ToString()) return false;
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+        bool ApplyFn()
+        {
+            try
+            {
+                foreach (var e in entries)
+                { using var k = Base(e.hive).CreateSubKey(e.sub, true); k!.SetValue(e.val, e.opt, e.kind); }
+                return true;
+            }
+            catch { return false; }
+        }
+        bool RevertFn()
+        {
+            try
+            {
+                foreach (var e in entries)
+                {
+                    using var k = Base(e.hive).CreateSubKey(e.sub, true);
+                    if (e.def is null) k!.DeleteValue(e.val, false);
+                    else k!.SetValue(e.val, e.def, e.kind);
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+        return new Tweak
+        {
+            Id = id, NameKey = nameKey, DescKey = descKey, TierKey = tierKey, EffectKey = effectKey,
+            IsApplied = IsApplied, Apply = ApplyFn, Revert = RevertFn,
+            Snapshot = () => SnapshotRegs(entries.Select(e => (e.hive, e.sub, e.val))),
             Restore = RestoreRegs,
         };
     }

@@ -600,7 +600,7 @@
                     </Grid>
                 </Grid>
 
-                <!-- ===== Страница: Оптимизация ===== -->
+                <!-- ===== Страница: Оптимизация (Производительность | Приватность) ===== -->
                 <Grid Visibility="{Binding IsChecked, ElementName=NavOptimize, Converter={StaticResource BoolVis}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -608,19 +608,61 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="6,4,6,8">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <StackPanel Margin="0,0,16,0">
+                    <!-- Общая шапка + переключатель подвкладок -->
+                    <Grid Grid.Row="0" Margin="6,4,6,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,16,0">
                             <TextBlock Text="{Binding [hdr_optimize], Source={x:Static loc:Loc.I}}" FontSize="22" FontWeight="Bold"/>
-                            <TextBlock Text="{Binding OptNote}" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding OptNote}" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsChecked, ElementName=OptTabPerf, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Text="{Binding PrivacyNote}" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsChecked, ElementName=OptTabPrivacy, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
-                        <!-- галочка и профили - на всю ширину под шапкой -->
-                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
+
+                        <!-- Кнопки действий (Производительность) -->
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                    Visibility="{Binding IsChecked, ElementName=OptTabPerf, Converter={StaticResource BoolVis}}">
+                            <Button Content="{Binding [opt_revert], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RevertOptCommand}"/>
+                            <Button Content="↻" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RefreshOptCommand}"/>
+                            <Button Content="{Binding [opt_apply], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}" Padding="18,9" Command="{Binding ApplyOptCommand}"/>
+                        </StackPanel>
+
+                        <!-- Кнопки действий (Приватность) -->
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                    Visibility="{Binding IsChecked, ElementName=OptTabPrivacy, Converter={StaticResource BoolVis}}">
+                            <Button Content="{Binding [priv_revert], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RevertPrivacyCommand}"/>
+                            <Button Content="↻" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RefreshPrivacyCommand}"/>
+                            <Button Content="{Binding [priv_apply], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}" Padding="18,9" Command="{Binding ApplyPrivacyCommand}"/>
+                        </StackPanel>
+
+                        <!-- Переключатель подвкладок: Производительность | Приватность -->
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="-10,8,0,0">
+                            <RadioButton x:Name="OptTabPerf" Content="{Binding [opt_tab_perf], Source={x:Static loc:Loc.I}}"
+                                         Style="{StaticResource NavButton}" GroupName="optsub" IsChecked="True"/>
+                            <RadioButton x:Name="OptTabPrivacy" Content="{Binding [opt_tab_priv], Source={x:Static loc:Loc.I}}"
+                                         Style="{StaticResource NavButton}" GroupName="optsub"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ===== Подвкладка 1: Производительность ===== -->
+                    <Grid Grid.Row="1" Visibility="{Binding IsChecked, ElementName=OptTabPerf, Converter={StaticResource BoolVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="6,0,6,6">
                             <CheckBox Content="{Binding [opt_restore], Source={x:Static loc:Loc.I}}" IsChecked="{Binding CreateRestore}"
-                                      Margin="0,10,0,0" FontSize="13" HorizontalAlignment="Left"/>
-                            <!-- профили: отмечают набор твиков одним кликом; в узком окне переносятся -->
-                            <WrapPanel Margin="0,12,0,0">
+                                      Margin="0,2,0,0" FontSize="13" HorizontalAlignment="Left"/>
+                            <WrapPanel Margin="0,10,0,0">
                                 <TextBlock Text="{Binding [opt_profiles], Source={x:Static loc:Loc.I}}" VerticalAlignment="Center"
                                            Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="0,0,10,6"/>
                                 <Button Content="{Binding [prof_balanced], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Padding="13,7"
@@ -633,85 +675,215 @@
                                         Command="{Binding ApplyProfileCommand}" CommandParameter="none" Margin="0,0,0,6"/>
                             </WrapPanel>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                            <Button Content="{Binding [opt_revert], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RevertOptCommand}"/>
-                            <Button Content="↻" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Command="{Binding RefreshOptCommand}"/>
-                            <Button Content="{Binding [opt_apply], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}" Padding="18,9" Command="{Binding ApplyOptCommand}"/>
-                        </StackPanel>
-                    </Grid>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding TweaksView}" Margin="6,0">
-                            <ItemsControl.GroupStyle>
-                                <GroupStyle>
-                                    <GroupStyle.HeaderTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentTextBrush}" Margin="2,14,0,4"/>
-                                        </DataTemplate>
-                                    </GroupStyle.HeaderTemplate>
-                                </GroupStyle>
-                            </ItemsControl.GroupStyle>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource Card}" Margin="0,3" Padding="14,11">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    <!-- честная метка реального эффекта -->
-                                                    <Border Background="{Binding EffectBrush}" CornerRadius="7" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center"
-                                                            ToolTip="{Binding EffectTip}">
-                                                        <TextBlock Text="{Binding EffectText}" FontSize="10" FontWeight="Bold" Foreground="#FF14140F"/>
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
-                                                           Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}"
-                                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-
-                    <!-- журнал изменений + откат всего (виден если есть применённые твики) -->
-                    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="6,10,6,0" Padding="14,12"
-                            Visibility="{Binding HasChanges, Converter={StaticResource BoolVis}}">
-                        <StackPanel>
-                            <Grid>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="📝" FontSize="15" Margin="0,0,8,0"/>
-                                    <TextBlock Text="{Binding ChangesNote}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <Button Content="{Binding [chg_revert_all], Source={x:Static loc:Loc.I}}" Style="{StaticResource DangerButton}"
-                                        HorizontalAlignment="Right" Padding="16,8" Command="{Binding RevertAllCommand}"/>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding ChangeLog}" Margin="0,8,0,0" MaxHeight="120">
-                                <ItemsControl.Template>
-                                    <ControlTemplate TargetType="ItemsControl">
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
-                                    </ControlTemplate>
-                                </ItemsControl.Template>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding TweaksView}" Margin="6,0">
+                                <ItemsControl.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="2,14,0,4"/>
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ItemsControl.GroupStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Margin="0,2">
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding When}" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
-                                        </Grid>
+                                        <Border Style="{StaticResource Card}" Margin="0,3" Padding="14,11">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <!-- честная метка реального эффекта -->
+                                                        <Border Background="{Binding EffectBrush}" CornerRadius="7" Padding="7,1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                                ToolTip="{Binding EffectTip}">
+                                                            <TextBlock Text="{Binding EffectText}" FontSize="10" FontWeight="Bold" Foreground="#FF14140F"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                               Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}"
+                                                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
-                    </Border>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ===== Подвкладка 2: Приватность ===== -->
+                    <Grid Grid.Row="1" Visibility="{Binding IsChecked, ElementName=OptTabPrivacy, Converter={StaticResource BoolVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Сводка защищённости + быстрый фильтр + кнопки выбора -->
+                        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="6,2,6,8" Padding="16,12">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding PrivacySummaryText}" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Text="·" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding PrivacyPercentText}" FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <ProgressBar Height="6" Width="320" HorizontalAlignment="Left" Margin="0,7,0,0"
+                                                     Minimum="0" Maximum="100" Value="{Binding PrivacyPercent, Mode=OneWay}"
+                                                     Background="{DynamicResource TrackBrush}" BorderThickness="0"
+                                                     Foreground="{StaticResource AccentBrush}"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="{Binding [priv_rec], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
+                                                Padding="13,7" Margin="0,0,8,0" Command="{Binding SelectPrivacyRecommendedCommand}"/>
+                                        <Button Content="{Binding [prof_clear], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
+                                                Padding="13,7" Command="{Binding ClearPrivacySelectionCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Быстрый фильтр: Все | Защищено | Включено -->
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <RadioButton Style="{StaticResource NavButton}" GroupName="privflt" Margin="0,0,6,0" Padding="10,4"
+                                                 FontSize="12" IsChecked="{Binding PrivFilterAll, Mode=OneWay}"
+                                                 Command="{Binding SetPrivacyFilterCommand}" CommandParameter="all"
+                                                 Content="{Binding PrivFilterAllText}"/>
+                                    <RadioButton Style="{StaticResource NavButton}" GroupName="privflt" Margin="0,0,6,0" Padding="10,4"
+                                                 FontSize="12" IsChecked="{Binding PrivFilterOn, Mode=OneWay}"
+                                                 Command="{Binding SetPrivacyFilterCommand}" CommandParameter="on"
+                                                 Content="{Binding PrivFilterOnText}"/>
+                                    <RadioButton Style="{StaticResource NavButton}" GroupName="privflt" Margin="0" Padding="10,4"
+                                                 FontSize="12" IsChecked="{Binding PrivFilterOff, Mode=OneWay}"
+                                                 Command="{Binding SetPrivacyFilterCommand}" CommandParameter="off"
+                                                 Content="{Binding PrivFilterOffText}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Список параметров приватности по группам -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding PrivacyView}" Margin="6,0">
+                                <ItemsControl.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="2,12,0,4"/>
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ItemsControl.GroupStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Margin="0,3" Padding="14,11">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <Border Background="{Binding PrivacyBadgeBg}" CornerRadius="7" Padding="8,2" Margin="10,0,0,0"
+                                                                VerticalAlignment="Center" ToolTip="{Binding EffectTip}">
+                                                            <TextBlock Text="{Binding EffectText}" FontSize="10.5" FontWeight="SemiBold"
+                                                                       Foreground="{Binding PrivacyBadgeFg}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                               Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="2" Background="{Binding PrivacyStatusBg}" CornerRadius="8" Padding="10,4"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PrivacyStatusText}" Foreground="{Binding PrivacyStatusFg}"
+                                                               FontSize="11.5" FontWeight="SemiBold"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- журнал изменений + откат всего (раздельно для Производительности и Приватности) -->
+                    <Grid Grid.Row="2" Visibility="{Binding IsChecked, ElementName=OptTabPerf, Converter={StaticResource BoolVis}}">
+                        <Border Style="{StaticResource Card}" Margin="6,10,6,0" Padding="14,12"
+                                Visibility="{Binding HasChanges, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="📝" FontSize="15" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding ChangesNote}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button Content="{Binding [chg_revert_all], Source={x:Static loc:Loc.I}}" Style="{StaticResource DangerButton}"
+                                            HorizontalAlignment="Right" Padding="16,8" Command="{Binding RevertAllCommand}"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding ChangeLog}" Margin="0,8,0,0" MaxHeight="120">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding When}" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="2" Visibility="{Binding IsChecked, ElementName=OptTabPrivacy, Converter={StaticResource BoolVis}}">
+                        <Border Style="{StaticResource Card}" Margin="6,10,6,0" Padding="14,12"
+                                Visibility="{Binding HasPrivacyChanges, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="📝" FontSize="15" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding PrivacyChangesNote}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Button Content="{Binding [chg_revert_all], Source={x:Static loc:Loc.I}}" Style="{StaticResource DangerButton}"
+                                            HorizontalAlignment="Right" Padding="16,8" Command="{Binding RevertAllPrivacyCommand}"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding PrivacyChangeLog}" Margin="0,8,0,0" MaxHeight="120">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding When}" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
 
                 <!-- ===== Страница: Обслуживание ===== -->

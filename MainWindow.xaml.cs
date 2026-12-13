@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         NavApps.Checked += (_, _) => Vm?.EnsureAppsLoaded();
         NavInstall.Checked += (_, _) => Vm?.EnsureInstallLoaded(_settings);
         InstTabPc.Checked += (_, _) => Vm?.EnsurePcAppsShown();
+        OptTabPrivacy.Checked += (_, _) => Vm?.EnsurePrivacyLoaded();
         NavDiag.Checked += (_, _) => Vm?.EnsureDiagnosticsLoaded();
         NavMaint.Checked += (_, _) => Vm?.EnsureMaintenanceLoaded();
         RgTabBackups.Checked += (_, _) => Vm?.RefreshBackups();

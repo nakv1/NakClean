@@ -221,6 +221,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InitSearch();
         InitInstallCatalog();
         InitFeedback();
+        InitPrivacy();
 
         BuildMaintenanceTasks();
 
@@ -1311,6 +1312,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnSearchLanguageChanged();
         RefreshInstallLocalization();
         RefreshFeedbackLocalization();
+        RefreshPrivacyLocalization();
         RecColumns.RaiseLocalized();
         AppsSort.RaiseLocalized();
         BuildHardwareCards();           // «Железо» + плитки сводки - из уже прочитанных данных, без повторного опроса
@@ -2169,7 +2171,19 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool OptBusy
     {
         get => _optBusy;
-        private set { if (Set(ref _optBusy, value)) { ApplyOptCommand.RaiseCanExecuteChanged(); RevertOptCommand.RaiseCanExecuteChanged(); RevertAllCommand.RaiseCanExecuteChanged(); } }
+        private set
+        {
+            if (Set(ref _optBusy, value))
+            {
+                ApplyOptCommand.RaiseCanExecuteChanged();
+                RevertOptCommand.RaiseCanExecuteChanged();
+                RevertAllCommand.RaiseCanExecuteChanged();
+                ApplyPrivacyCommand?.RaiseCanExecuteChanged();
+                RevertPrivacyCommand?.RaiseCanExecuteChanged();
+                RefreshPrivacyCommand?.RaiseCanExecuteChanged();
+                RevertAllPrivacyCommand?.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     private bool _createRestore = true;
@@ -2183,7 +2197,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var sel = Tweaks.Where(t => t.Selected).ToList();
         if (sel.Count == 0) { OptNote = Loc.I["opt_none"]; return; }
 
-        if (apply && sel.Any(t => t.Tier == OptimizationService.Max))
+        if (apply && sel.Any(t => t.Tweak.TierKey == OptimizationService.Max))
         {
             if (System.Windows.MessageBox.Show(
                     Loc.I["opt_max_q"],
@@ -2265,15 +2279,29 @@ public sealed partial class MainViewModel : ViewModelBase
     private void ReloadChangeLog()
     {
         ChangeLog.Clear();
-        foreach (var e in ChangeLogService.Load()) ChangeLog.Add(new ChangeEntryVm(e));
+        PrivacyChangeLog.Clear();
+        foreach (var e in ChangeLogService.Load())
+        {
+            var vm = new ChangeEntryVm(e);
+            if (IsPrivacyTweakId(e.Id)) PrivacyChangeLog.Add(vm);
+            else ChangeLog.Add(vm);
+        }
         OnPropertyChanged(nameof(HasChanges));
         ChangesNote = string.Format(Loc.I["chg_count"], ChangeLog.Count);
         RevertAllCommand.RaiseCanExecuteChanged();
+
+        OnPropertyChanged(nameof(HasPrivacyChanges));
+        PrivacyChangesNote = string.Format(Loc.I["chg_count"], PrivacyChangeLog.Count);
+        RevertAllPrivacyCommand?.RaiseCanExecuteChanged();
     }
 
-    private async Task RevertAllAsync()
+    private Task RevertAllAsync() => RevertScopeAsync(privacyOnly: false);
+
+    private async Task RevertScopeAsync(bool privacyOnly)
     {
-        var entries = ChangeLogService.Load();
+        var entries = ChangeLogService.Load()
+            .Where(e => IsPrivacyTweakId(e.Id) == privacyOnly)
+            .ToList();
         if (entries.Count == 0) return;
         if (System.Windows.MessageBox.Show(
                 string.Format(Loc.I["chg_confirm"], entries.Count), Loc.I["opt_title"],
@@ -2283,25 +2311,34 @@ public sealed partial class MainViewModel : ViewModelBase
         OptBusy = true;
         try
         {
-            var byId = OptimizationService.BuildTweaks().ToDictionary(t => t.Id);
+            var byId = OptimizationService.BuildAllTweaks().ToDictionary(t => t.Id);
             int done = 0, failed = 0;
             await Task.Run(() =>
             {
                 foreach (var e in entries)
                 {
-                    // неизвестный твик (из будущей/прошлой версии) - убрать из журнала нечем, оставляем
                     if (!byId.TryGetValue(e.Id, out var t)) { failed++; continue; }
-                    // удачные откаты сами уходят из журнала; неудачные остаются - их можно повторить
                     if (OptimizationService.RevertOne(t) == RevertResult.Failed) failed++; else done++;
                 }
             });
             ReloadChangeLog();
             foreach (var t in Tweaks) t.RefreshStatus();
-            OptNote = string.Format(Loc.I["chg_reverted"], done)
-                      + (failed > 0 ? string.Format(Loc.I["chg_failed"], failed) : "")
-                      + Loc.I["opt_after"];
+            if (_privacyLoaded)
+            {
+                foreach (var t in PrivacyTweaks) t.RefreshStatus();
+                RaisePrivacyStats();
+                PrivacyView.Refresh();
+            }
+            string msg = string.Format(Loc.I["chg_reverted"], done)
+                         + (failed > 0 ? string.Format(Loc.I["chg_failed"], failed) : "")
+                         + Loc.I["opt_after"];
+            if (privacyOnly) PrivacyNote = msg; else OptNote = msg;
         }
-        catch (Exception ex) { OptNote = string.Format(Loc.I["err"], ex.Message); }
+        catch (Exception ex)
+        {
+            string err = string.Format(Loc.I["err"], ex.Message);
+            if (privacyOnly) PrivacyNote = err; else OptNote = err;
+        }
         finally { OptBusy = false; }
     }
 
