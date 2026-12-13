@@ -220,6 +220,7 @@ public sealed partial class MainViewModel : ViewModelBase
         LoadDrives();
         InitSearch();
         InitInstallCatalog();
+        InitFeedback();
 
         BuildMaintenanceTasks();
 
@@ -1307,6 +1308,7 @@ public sealed partial class MainViewModel : ViewModelBase
         LoadDrives();                   // пересобрать подписи дисков на новом языке
         OnSearchLanguageChanged();
         RefreshInstallLocalization();
+        RefreshFeedbackLocalization();
         RecColumns.RaiseLocalized();
         AppsSort.RaiseLocalized();
         BuildHardwareCards();           // «Железо» + плитки сводки - из уже прочитанных данных, без повторного опроса

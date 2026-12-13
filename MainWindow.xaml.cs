@@ -36,7 +36,17 @@ public partial class MainWindow : Window
                     AnimateModal(InstallIntroLayer, InstallIntroScale, vm.ShowInstallIntro);
                 else if (e.PropertyName == nameof(MainViewModel.ShowTransferHelp))
                     AnimateModal(TransferHelpLayer, TransferHelpScale, vm.ShowTransferHelp);
+                else if (e.PropertyName == nameof(MainViewModel.ShowFeedback))
+                    AnimateModal(FeedbackLayer, FeedbackScale, vm.ShowFeedback);
             };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && Vm is { } m)
+            {
+                if (m.ShowFeedback) { m.ShowFeedback = false; e.Handled = true; }
+                else if (m.ShowTransferHelp) { m.ShowTransferHelp = false; e.Handled = true; }
+            }
+        };
         CheckWhatsNew();
 
         // живой опрос только на «Обзоре» и когда окно не свёрнуто
@@ -85,7 +95,7 @@ public partial class MainWindow : Window
     private void FadeContent()
     {
         // Если поверх открывается модальное окно - не запускаем параллельную анимацию контента (без рывков)
-        if (Vm is { ShowInstallIntro: true } or { ShowWhatsNew: true } or { ShowTransferHelp: true })
+        if (Vm is { ShowInstallIntro: true } or { ShowWhatsNew: true } or { ShowTransferHelp: true } or { ShowFeedback: true })
         {
             ContentHost.BeginAnimation(OpacityProperty, null);
             ContentHost.Opacity = 1;
@@ -128,7 +138,7 @@ public partial class MainWindow : Window
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
         }
-        else if (Vm?.ShowWhatsNew != true && Vm?.ShowInstallIntro != true && Vm?.ShowTransferHelp != true)
+        else if (Vm?.ShowWhatsNew != true && Vm?.ShowInstallIntro != true && Vm?.ShowTransferHelp != true && Vm?.ShowFeedback != true)
         {
             BodyGrid.Effect = null;
             BodyGrid.CacheMode = null;
@@ -402,6 +412,12 @@ public partial class MainWindow : Window
 
     // ---------- О программе (открывается иконкой снизу) ----------
     private void AboutBtn_Click(object sender, RoutedEventArgs e) => NavAbout.IsChecked = true;
+
+    private void FeedbackBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, FeedbackLayer) && Vm is { ShowFeedback: true } m)
+            m.ShowFeedback = false;
+    }
 
     // ---------- Язык ----------
     private void LangBtn_Click(object sender, RoutedEventArgs e)

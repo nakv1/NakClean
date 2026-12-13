@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Telegram-бот поддержки (@nakclean_support_bot)
+    url: https://t.me/nakclean_support_bot
+    about: Написать об ошибке или предложить идею в Telegram (без регистрации на GitHub)
