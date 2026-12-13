@@ -23,6 +23,7 @@
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="SubTextBrush" Color="#FFB4B4BE"/>
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/>
     <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource TrackColor}"/>
 
@@ -188,7 +189,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="14,9">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="12,9">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -641,6 +642,29 @@
                     <Border x:Name="b" Background="{DynamicResource CardSurface}" CornerRadius="16" Padding="16,14"
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Effect="{DynamicResource CardShadow}">
                         <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Кликабельная плитка «Обзора системы»: подсветка золотой рамкой при наведении, нулевой Padding для волны у кромки -->
+    <Style x:Key="OverviewTileButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{DynamicResource CardSurface}" CornerRadius="16" Padding="0"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Effect="{DynamicResource CardShadow}">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

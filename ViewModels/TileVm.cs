@@ -3,8 +3,8 @@ using System.Windows.Media;
 namespace NakClean.ViewModels;
 
 /// <summary>
-/// Единая плитка «Обзора системы» (процессор / память / видеокарта / диск).
-/// Все метрики в одной адаптивной сетке - цвет кольца по нагрузке.
+/// Единая плитка «Обзора системы» (процессор / память / видеокарта / диск / батарея).
+/// Все метрики в одной адаптивной сетке - цвет кольца и нижней волны по нагрузке.
 /// </summary>
 public sealed class TileVm : ViewModelBase
 {
@@ -15,6 +15,24 @@ public sealed class TileVm : ViewModelBase
     }
 
     public string Glyph { get; init; } = "";
+
+    /// <summary>Показывать живую плавную волну по нижней кромке плитки (CPU / RAM / GPU).</summary>
+    public bool HasWave { get; init; }
+
+    /// <summary>Период между новыми замерами в секундах (1 сек для CPU/RAM, 3 сек для GPU).</summary>
+    public double WavePeriodSec { get; init; } = 1.0;
+
+    /// <summary>Действие по клику: "files_disk" | "diag_hw" | "diag_bat".</summary>
+    public string ClickAction { get; init; } = "";
+    public string ClickTag { get; init; } = "";
+
+    private string _tooltip = "";
+    public string Tooltip { get => _tooltip; set => Set(ref _tooltip, value); }
+
+    private int _tickId;
+    /// <summary>Увеличивается при каждом реальном замере, чтобы волна плавно шла дальше даже при ровной нагрузке.</summary>
+    public int TickId { get => _tickId; private set => Set(ref _tickId, value); }
+    public void PushTick() => TickId++;
 
     private string _title;
     public string Title { get => _title; set => Set(ref _title, value); }

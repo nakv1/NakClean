@@ -876,6 +876,12 @@ public sealed class Loc : INotifyPropertyChanged
         ["fb_bot_copied"] = "Контакт {0} скопирован",
         ["fb_draft_copied"] = "Текст скопирован - просто вставьте его в чат с ботом",
         ["fb_about_btn"] = "Обратная связь",
+        // обзор системы 2.0
+        ["tile_free"] = "Свободно {0}",
+        ["tile_more"] = "Подробнее",
+        ["tile_tip_disk"] = "Открыть анализ места на этом диске",
+        ["tile_tip_hw"] = "Открыть раздел «Железо»",
+        ["tile_tip_bat"] = "Открыть раздел «Батарея»",
     };
 
     private static readonly Dictionary<string, string> En = new()
@@ -1739,5 +1745,11 @@ public sealed class Loc : INotifyPropertyChanged
         ["fb_bot_copied"] = "Copied {0}",
         ["fb_draft_copied"] = "Message copied - just paste it into the bot chat",
         ["fb_about_btn"] = "Feedback",
+        // system overview 2.0
+        ["tile_free"] = "{0} free",
+        ["tile_more"] = "Details",
+        ["tile_tip_disk"] = "Open space analysis for this drive",
+        ["tile_tip_hw"] = "Open Hardware diagnostics",
+        ["tile_tip_bat"] = "Open Battery diagnostics",
     };
 }

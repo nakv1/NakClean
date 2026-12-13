@@ -176,7 +176,7 @@
                 <RadioButton x:Name="NavInstall" Style="{StaticResource NavButton}" GroupName="nav">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="📦" FontSize="16"/>
-                        <TextBlock Text="{Binding [nav_install], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding [nav_install], Source={x:Static loc:Loc.I}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="NavFiles" Style="{StaticResource NavButton}" GroupName="nav">
@@ -241,37 +241,58 @@
                         <TextBlock Text="{Binding OverviewSummary}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                    Margin="6,0,0,4" TextWrapping="Wrap"/>
 
-                        <!-- Единая адаптивная сетка: CPU · RAM · видеокарты · диски -->
+                        <!-- Единая адаптивная сетка: CPU · RAM · видеокарты · диски · батарея -->
                         <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,4,0,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource Card}" Margin="6" Padding="16" Width="200">
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Border Width="28" Height="28" CornerRadius="8" Background="#1FDDB44B"
-                                                        BorderBrush="#33DDB44B" BorderThickness="1">
-                                                    <TextBlock Text="{Binding Glyph}" FontSize="13" Foreground="{DynamicResource AccentTextBrush}"
-                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Margin="10,0,0,0"
-                                                           VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <Button Style="{StaticResource OverviewTileButton}" Margin="6" Width="200"
+                                            Click="OverviewTile_Click" Tag="{Binding}" ToolTip="{Binding Tooltip}">
+                                        <Grid>
+                                            <!-- Плавная живая волна по нижней кромке (обрезается строго по скруглённым углам карточки) -->
+                                            <Grid ClipToBounds="True" SizeChanged="TileClip_SizeChanged"
+                                                  Visibility="{Binding HasWave, Converter={StaticResource BoolVis}}">
+                                                <ctrl:SparklineView Height="28" VerticalAlignment="Bottom"
+                                                                    Value="{Binding Percent}"
+                                                                    TickId="{Binding TickId}"
+                                                                    Accent="{Binding Accent}"
+                                                                    PeriodSeconds="{Binding WavePeriodSec}"
+                                                                    IsActive="{Binding DataContext.IsLiveActive, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            </Grid>
+
+                                            <StackPanel Margin="15,13,15,26">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8" Background="#1FDDB44B"
+                                                            BorderBrush="#33DDB44B" BorderThickness="1">
+                                                        <TextBlock Text="{Binding Glyph}" FontSize="13" Foreground="{DynamicResource AccentTextBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Margin="10,0,4,0"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="2" Text="↗" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                                               Opacity="0.55" VerticalAlignment="Center"/>
+                                                </Grid>
+                                                <Viewbox Width="98" Height="98" Margin="0,8,0,0" HorizontalAlignment="Center">
+                                                    <ctrl:CircularGauge Percent="{Binding Percent}" Caption="{Binding Caption}"
+                                                                        Accent="{Binding Accent}" Smooth="True"/>
+                                                </Viewbox>
+                                                <TextBlock Text="{Binding Line1}" FontSize="13" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Line2}" FontSize="11.8" Foreground="{DynamicResource SubTextBrush}"
+                                                           HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0"
+                                                           TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Viewbox Width="98" Height="98" Margin="0,10,0,0" HorizontalAlignment="Center">
-                                                <ctrl:CircularGauge Percent="{Binding Percent}" Caption="{Binding Caption}"
-                                                                    Accent="{Binding Accent}"/>
-                                            </Viewbox>
-                                            <TextBlock Text="{Binding Line1}" FontSize="13" FontWeight="SemiBold"
-                                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,10,0,0"
-                                                       TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Line2}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
-                                                       HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0"
-                                                       TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </Border>
+                                        </Grid>
+                                    </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

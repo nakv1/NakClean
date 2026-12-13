@@ -170,6 +170,33 @@ public partial class MainWindow : Window
         NavFiles.IsChecked = true;
     }
 
+    private void TileClip_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && e.NewSize.Width > 0 && e.NewSize.Height > 0)
+            fe.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 15.5, 15.5);
+    }
+
+    private void OverviewTile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || (sender as FrameworkElement)?.Tag is not TileVm tile) return;
+        switch (tile.ClickAction)
+        {
+            case "files_disk":
+                vm.SelectDriveByRoot(tile.ClickTag);
+                FlModeAnalyze.IsChecked = true;
+                NavFiles.IsChecked = true;
+                break;
+            case "diag_hw":
+                NavDiag.IsChecked = true;
+                DgTabHw.IsChecked = true;
+                break;
+            case "diag_bat":
+                NavDiag.IsChecked = true;
+                DgTabBattery.IsChecked = true;
+                break;
+        }
+    }
+
     private void UpdateLiveActive()
         => Vm?.SetLiveActive(NavDash.IsChecked == true && WindowState != WindowState.Minimized);
 
@@ -380,6 +407,7 @@ public partial class MainWindow : Window
         var res = Application.Current.Resources;
         // текст: тёплый почти-чёрный на светлой / мягкий белый на тёмной
         res["TextBrush"] = new SolidColorBrush(light ? Color.FromRgb(0x21, 0x1D, 0x16) : Color.FromRgb(0xF5, 0xF5, 0xF7));
+        res["SubTextBrush"] = new SolidColorBrush(light ? Color.FromRgb(0x57, 0x52, 0x48) : Color.FromRgb(0xB4, 0xB4, 0xBE));
         res["MutedBrush"] = new SolidColorBrush(light ? Color.FromRgb(0x6E, 0x69, 0x5E) : Color.FromRgb(0x8A, 0x8A, 0x94));
         res["TrackBrush"] = new SolidColorBrush(light ? Color.FromRgb(0xED, 0xE9, 0xE0) : Color.FromRgb(0x26, 0x26, 0x2C));
 

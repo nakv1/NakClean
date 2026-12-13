@@ -3,13 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="132" Height="132">
     <Grid>
-        <Path x:Name="Arc" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-              Stroke="{Binding Accent, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        <Path x:Name="Arc" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock x:Name="ValueLabel" FontSize="26" FontWeight="Bold"
                        HorizontalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
-            <TextBlock x:Name="CaptionLabel" FontSize="12" Margin="0,2,0,0"
-                       HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock x:Name="CaptionLabel" FontSize="15.5" FontWeight="Medium" Margin="0,1,0,0"
+                       HorizontalAlignment="Center" Foreground="{DynamicResource SubTextBrush}"/>
         </StackPanel>
     </Grid>
 </UserControl>

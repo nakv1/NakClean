@@ -8,6 +8,7 @@ public sealed class DiskVm : ViewModelBase
     public string Name { get; }
     private double _percent;
     private string _detail = "";
+    private long _freeBytes;
 
     public DiskVm(DiskStat s)
     {
@@ -17,6 +18,7 @@ public sealed class DiskVm : ViewModelBase
 
     public double Percent { get => _percent; private set { if (Set(ref _percent, value)) OnPropertyChanged(nameof(Accent)); } }
     public string Detail { get => _detail; private set => Set(ref _detail, value); }
+    public long FreeBytes { get => _freeBytes; private set => Set(ref _freeBytes, value); }
 
     public Brush Accent => Percent >= 90
         ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D))   // красный - почти полный
@@ -27,6 +29,7 @@ public sealed class DiskVm : ViewModelBase
     public void Update(DiskStat s)
     {
         Percent = s.UsedPercent;
+        FreeBytes = Math.Max(0, s.TotalBytes - s.UsedBytes);
         Detail = $"{Format.Bytes(s.UsedBytes)} / {Format.Bytes(s.TotalBytes)}";
     }
 }

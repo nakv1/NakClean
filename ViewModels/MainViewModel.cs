@@ -243,10 +243,12 @@ public sealed partial class MainViewModel : ViewModelBase
 
     // ---------- Живой опрос: пауза, когда «Обзор» не виден / окно свёрнуто ----------
     private bool _liveActive = true;
+    public bool IsLiveActive { get => _liveActive; private set => Set(ref _liveActive, value); }
+
     public void SetLiveActive(bool active)
     {
         if (active == _liveActive) return;
-        _liveActive = active;
+        IsLiveActive = active;
         if (active) { UpdateLiveStats(); _timer.Start(); }
         else _timer.Stop();
     }
@@ -1389,9 +1391,13 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Выбрать в «Поиске файлов» диск из подсказки.</summary>
-    public void SelectHintDrive()
+    public void SelectHintDrive() => SelectDriveByRoot(_hintDrive);
+
+    /// <summary>Выбрать в «Поиске файлов» конкретный диск по букве/корню (например «C:\»).</summary>
+    public void SelectDriveByRoot(string root)
     {
-        var d = Drives.FirstOrDefault(x => x.Path.StartsWith(_hintDrive, StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(root)) return;
+        var d = Drives.FirstOrDefault(x => x.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase));
         if (d != null) SelectedDrive = d;
     }
 
@@ -1402,7 +1408,7 @@ public sealed partial class MainViewModel : ViewModelBase
         RamPercent = ramPct;
         RamDetail = $"{Format.Bytes((long)used)} / {Format.Bytes((long)total)}";
         UpdateOverviewSummary();
-        UpdateTileValues();
+        UpdateTileValues(pushCpuRam: true, pushGpu: false);
 
         // GPU тяжелее (WMI + nvidia-smi) - обновляем реже и в фоне
         if (_gpuTick++ % 3 == 0) _ = RefreshGpuAsync();
@@ -1424,7 +1430,7 @@ public sealed partial class MainViewModel : ViewModelBase
             else
             {
                 for (int i = 0; i < stats.Count; i++) Gpus[i].Update(stats[i]);
-                UpdateTileValues();
+                UpdateTileValues(pushCpuRam: false, pushGpu: true);
             }
         }
         catch { /* GPU-данные не критичны */ }
@@ -1437,10 +1443,38 @@ public sealed partial class MainViewModel : ViewModelBase
         Tiles.Clear();
 
         Tiles.Add(new TileVm("", "")
-        { Glyph = "⚙", Refresh = t => { t.Title = Loc.I["tile_cpu"]; t.Caption = Loc.I["cap_load"]; t.Percent = CpuPercent; t.Line1 = CpuName; t.Line2 = CpuSpec; } });
+        {
+            Glyph = "⚙",
+            HasWave = true,
+            WavePeriodSec = 1.0,
+            ClickAction = "diag_hw",
+            Refresh = t =>
+            {
+                t.Title = Loc.I["tile_cpu"];
+                t.Caption = Loc.I["cap_load"];
+                t.Tooltip = Loc.I["tile_tip_hw"];
+                t.Percent = CpuPercent;
+                t.Line1 = CpuName;
+                t.Line2 = CpuSpec;
+            }
+        });
 
         Tiles.Add(new TileVm("", "")
-        { Glyph = "🧠", Refresh = t => { t.Title = Loc.I["tile_ram"]; t.Caption = Loc.I["cap_used"]; t.Percent = RamPercent; t.Line1 = RamDetail; t.Line2 = RamSpec; } });
+        {
+            Glyph = "🧠",
+            HasWave = true,
+            WavePeriodSec = 1.0,
+            ClickAction = "diag_hw",
+            Refresh = t =>
+            {
+                t.Title = Loc.I["tile_ram"];
+                t.Caption = Loc.I["cap_used"];
+                t.Tooltip = Loc.I["tile_tip_hw"];
+                t.Percent = RamPercent;
+                t.Line1 = RamDetail;
+                t.Line2 = RamSpec;
+            }
+        });
 
         foreach (var g in Gpus)
         {
@@ -1448,10 +1482,14 @@ public sealed partial class MainViewModel : ViewModelBase
             Tiles.Add(new TileVm("", "")
             {
                 Glyph = "🎮",
+                HasWave = true,
+                WavePeriodSec = 3.0,
+                ClickAction = "diag_hw",
                 Refresh = t =>
                 {
                     t.Title = Loc.I["tile_gpu"];
                     t.Caption = Loc.I["cap_load"];
+                    t.Tooltip = Loc.I["tile_tip_hw"];
                     t.Line1 = gpu.Name;
                     t.Percent = gpu.UsagePercent;
                     t.Line2 = gpu.Detail.Length > 0 ? $"🌡 {gpu.TempText}  ·  {gpu.Detail}" : $"🌡 {gpu.TempText}";
@@ -1463,7 +1501,20 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             var disk = d;
             Tiles.Add(new TileVm("", "")
-            { Glyph = "💽", Refresh = t => { t.Title = $"{Loc.I["tile_disk"]} {disk.Name}"; t.Caption = Loc.I["cap_used"]; t.Percent = disk.Percent; t.Line1 = disk.Detail; } });
+            {
+                Glyph = "💽",
+                ClickAction = "files_disk",
+                ClickTag = disk.Name,
+                Refresh = t =>
+                {
+                    t.Title = $"{Loc.I["tile_disk"]} {disk.Name}";
+                    t.Caption = Loc.I["cap_used"];
+                    t.Tooltip = Loc.I["tile_tip_disk"];
+                    t.Percent = disk.Percent;
+                    t.Line1 = disk.Detail;
+                    t.Line2 = string.Format(Loc.I["tile_free"], Format.Bytes(disk.FreeBytes));
+                }
+            });
         }
 
         // батарея - только если она есть (ноутбук)
@@ -1473,15 +1524,17 @@ public sealed partial class MainViewModel : ViewModelBase
             Tiles.Add(new TileVm("", "")
             {
                 Glyph = "🔋",
+                ClickAction = "diag_bat",
                 Refresh = t =>
                 {
                     var ps = Native.GetPowerStatus();
                     int pct = ps.percent < 0 ? 0 : ps.percent;
                     t.Title = Loc.I["tile_battery"];
                     t.Caption = Loc.I["bat_charge"];
+                    t.Tooltip = Loc.I["tile_tip_bat"];
                     t.Percent = pct;
                     t.Line1 = ps.charging ? Loc.I["bat_st_charging"] : ps.onAc ? Loc.I["bat_st_ac"] : Loc.I["bat_st_batt"];
-                    t.Line2 = BatteryPresent ? $"{Loc.I["bat_wear"]} {BatWear}" : "";
+                    t.Line2 = BatteryPresent ? $"{Loc.I["bat_wear"]} {BatWear}" : Loc.I["tile_more"];
                     // мало заряда = плохо (обратная логика)
                     t.AccentOverride = pct <= 15 ? FrozenBrush(0xE5, 0x48, 0x4D)
                         : pct <= 40 ? FrozenBrush(0xDD, 0xB4, 0x4B) : FrozenBrush(0x3D, 0xD6, 0x8C);
@@ -1489,12 +1542,17 @@ public sealed partial class MainViewModel : ViewModelBase
             });
         }
 
-        UpdateTileValues();
+        UpdateTileValues(pushCpuRam: false, pushGpu: false);
     }
 
-    private void UpdateTileValues()
+    private void UpdateTileValues(bool pushCpuRam = false, bool pushGpu = false)
     {
-        foreach (var t in Tiles) t.Refresh?.Invoke(t);
+        foreach (var t in Tiles)
+        {
+            t.Refresh?.Invoke(t);
+            if (pushCpuRam && t.HasWave && t.WavePeriodSec <= 1.5) t.PushTick();
+            if (pushGpu && t.HasWave && t.WavePeriodSec > 1.5) t.PushTick();
+        }
         UpdateGreeting();
         UpdateHint();
     }
