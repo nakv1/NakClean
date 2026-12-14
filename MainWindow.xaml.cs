@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         NavCheck.Checked += (_, _) => Vm?.EnsureHealthLoaded();
         NavStartup.Checked += (_, _) => Vm?.EnsureStartupLoaded();
         NavApps.Checked += (_, _) => Vm?.EnsureAppsLoaded();
+        AppsTabDebloat.Checked += (_, _) => Vm?.EnsureDebloatLoaded();
         NavInstall.Checked += (_, _) => Vm?.EnsureInstallLoaded(_settings);
         InstTabPc.Checked += (_, _) => Vm?.EnsurePcAppsShown();
         OptTabPrivacy.Checked += (_, _) => Vm?.EnsurePrivacyLoaded();
@@ -424,6 +425,7 @@ public partial class MainWindow : Window
         Vm?.RefreshRestorePointsVisuals();
         Vm?.RefreshDiskHealthVisuals();
         Vm?.RefreshPowerVisuals();
+        Vm?.RefreshDebloatVisuals();
         _settings.Theme = _isLight ? "light" : "dark";
         _settings.Save();
     }

@@ -18,6 +18,9 @@ public sealed class AppSettings
     // последний выставленный лимит заряда батареи ноутбука (ASUS: 60 / 80 / 100; 0 - не задавался)
     public int BatteryLimitPercent { get; set; }
 
+    // встроенные приложения Windows, удалённые через NakClean (чтобы оставалась кнопка «Вернуть из Store»)
+    public List<string> RemovedBuiltinApps { get; set; } = new();
+
     private static string PathFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "NakClean", "settings.json");
