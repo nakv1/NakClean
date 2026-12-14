@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using NakClean.Models;
@@ -12,18 +14,22 @@ public sealed class DiskHealthVm : ViewModelBase
     private static readonly Brush Red = Frozen(0xE5, 0x48, 0x4D);
     private static readonly Brush Gray = Frozen(0x8C, 0x8C, 0x95);
 
-    private static Brush Frozen(byte r, byte g, byte b)
+    private static Brush Frozen(byte r, byte g, byte b, byte a = 0xFF)
     {
-        var br = new SolidColorBrush(Color.FromRgb(r, g, b));
+        var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
         br.Freeze();
         return br;
     }
 
     private readonly DiskHealth _d;
+    private readonly string? _benchDrive;
+    private CancellationTokenSource? _benchCts;
+    private DiskBenchResult? _benchRes;
 
     public DiskHealthVm(DiskHealth d)
     {
         _d = d;
+        _benchDrive = DiskBenchmarkService.PickWritableDrive(d.Letters);
         Features = d.Features
             .Select(f => new DiskFeatureVm(f.Name == "cache" ? Loc.I["dh_cache"] : f.Name, f.On))
             .ToList();
@@ -34,6 +40,8 @@ public sealed class DiskHealthVm : ViewModelBase
         Metrics = BuildMetrics();
         ToggleSerialCommand = new RelayCommand(() => SerialShown = !SerialShown);
         ToggleAttrsCommand = new RelayCommand(() => AttrsExpanded = !AttrsExpanded);
+        RunBenchCommand = new RelayCommand(() => _ = RunBenchAsync(), () => CanBenchmark && !BenchBusy);
+        CancelBenchCommand = new RelayCommand(() => _benchCts?.Cancel(), () => BenchBusy);
     }
 
     public string Name => _d.Name;
@@ -48,6 +56,13 @@ public sealed class DiskHealthVm : ViewModelBase
     {
         get
         {
+            string prefix = _d.State switch
+            {
+                HealthState.Healthy => "✓ ",
+                HealthState.Warning => "! ",
+                HealthState.Unhealthy => "✕ ",
+                _ => "",
+            };
             string s = _d.State switch
             {
                 HealthState.Healthy => Loc.I["st_healthy"],
@@ -55,7 +70,9 @@ public sealed class DiskHealthVm : ViewModelBase
                 HealthState.Unhealthy => Loc.I["st_unhealthy"],
                 _ => Loc.I["st_unknown"],
             };
-            return _d.LifePercent is int life ? $"{s} · {string.Format(Loc.I["dh_life_badge"], life)}" : s;
+            return _d.LifePercent is int life
+                ? $"{prefix}{s} · {string.Format(Loc.I["dh_life_badge"], life)}"
+                : $"{prefix}{s}";
         }
     }
 
@@ -66,6 +83,77 @@ public sealed class DiskHealthVm : ViewModelBase
         HealthState.Unhealthy => Red,
         _ => Gray,
     };
+
+    private static bool IsLightTheme()
+    {
+        try
+        {
+            if (Application.Current?.Resources["TextBrush"] is SolidColorBrush b)
+                return b.Color.R < 100;
+        }
+        catch { }
+        return false;
+    }
+
+    public Brush StateBg => MakePillBrush(_d.State switch
+    {
+        HealthState.Healthy => "green",
+        HealthState.Warning => "gold",
+        HealthState.Unhealthy => "red",
+        _ => "muted"
+    }, role: 0);
+
+    public Brush StateBorder => MakePillBrush(_d.State switch
+    {
+        HealthState.Healthy => "green",
+        HealthState.Warning => "gold",
+        HealthState.Unhealthy => "red",
+        _ => "muted"
+    }, role: 1);
+
+    public Brush StateFg => MakePillBrush(_d.State switch
+    {
+        HealthState.Healthy => "green",
+        HealthState.Warning => "gold",
+        HealthState.Unhealthy => "red",
+        _ => "muted"
+    }, role: 2);
+
+    // role: 0 = мягкий фон, 1 = тонкая рамка, 2 = читаемый текст
+    private static Brush MakePillBrush(string kind, int role)
+    {
+        bool light = IsLightTheme();
+        return (kind, role, light) switch
+        {
+            ("green", 0, false) => Frozen(0x3D, 0xD6, 0x8C, 0x24),
+            ("green", 1, false) => Frozen(0x3D, 0xD6, 0x8C, 0x66),
+            ("green", 2, false) => Frozen(0x6E, 0xE7, 0xA8),
+            ("green", 0, true) => Frozen(0x10, 0x96, 0x55, 0x20),
+            ("green", 1, true) => Frozen(0x10, 0x96, 0x55, 0x55),
+            ("green", 2, true) => Frozen(0x10, 0x7D, 0x46),
+
+            ("gold", 0, false) => Frozen(0xF0, 0xBE, 0x46, 0x28),
+            ("gold", 1, false) => Frozen(0xF0, 0xBE, 0x46, 0x66),
+            ("gold", 2, false) => Frozen(0xF5, 0xCD, 0x69),
+            ("gold", 0, true) => Frozen(0xB4, 0x7D, 0x0A, 0x22),
+            ("gold", 1, true) => Frozen(0xB4, 0x7D, 0x0A, 0x55),
+            ("gold", 2, true) => Frozen(0x91, 0x5F, 0x05),
+
+            ("red", 0, false) => Frozen(0xE5, 0x48, 0x4D, 0x26),
+            ("red", 1, false) => Frozen(0xE5, 0x48, 0x4D, 0x66),
+            ("red", 2, false) => Frozen(0xFF, 0x85, 0x89),
+            ("red", 0, true) => Frozen(0xD9, 0x38, 0x3E, 0x1E),
+            ("red", 1, true) => Frozen(0xD9, 0x38, 0x3E, 0x55),
+            ("red", 2, true) => Frozen(0xB8, 0x23, 0x28),
+
+            (_, 0, false) => Frozen(0xA0, 0xA5, 0xAF, 0x24),
+            (_, 1, false) => Frozen(0xA0, 0xA5, 0xAF, 0x55),
+            (_, 2, false) => Frozen(0xB9, 0xBE, 0xC8),
+            (_, 0, true) => Frozen(0x5A, 0x5F, 0x69, 0x18),
+            (_, 1, true) => Frozen(0x5A, 0x5F, 0x69, 0x44),
+            _ => Frozen(0x55, 0x5A, 0x64),
+        };
+    }
 
     // если доступ к счётчику надёжности есть, но конкретный показатель пуст -
     // значит сам диск/драйвер его не сообщает (а не дело в правах)
@@ -189,6 +277,162 @@ public sealed class DiskHealthVm : ViewModelBase
 
     public List<DiskIssueVm> Issues { get; }
     public bool HasIssues => Issues.Count > 0;
+
+    private FlowDocument? _issuesDoc;
+    public FlowDocument IssuesDoc
+    {
+        get
+        {
+            if (_issuesDoc != null) return _issuesDoc;
+            var doc = new FlowDocument { PagePadding = new Thickness(0) };
+            for (int i = 0; i < Issues.Count; i++)
+            {
+                var p = new Paragraph(new Run("⚠ " + Issues[i].Text))
+                {
+                    FontSize = 12,
+                    Foreground = Issues[i].Brush,
+                    Margin = new Thickness(0, i == 0 ? 0 : 4, 0, 0)
+                };
+                doc.Blocks.Add(p);
+            }
+            return _issuesDoc = doc;
+        }
+    }
+
+    // ---------- Честный тест скорости диска ----------
+    public bool CanBenchmark => _benchDrive is not null;
+
+    private bool _benchBusy;
+    public bool BenchBusy
+    {
+        get => _benchBusy;
+        private set
+        {
+            if (Set(ref _benchBusy, value))
+            {
+                OnPropertyChanged(nameof(BenchNotBusy));
+                OnPropertyChanged(nameof(ShowBenchPanel));
+                RunBenchCommand.RaiseCanExecuteChanged();
+                CancelBenchCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public bool BenchNotBusy => !BenchBusy;
+
+    private double _benchPercent;
+    public double BenchPercent { get => _benchPercent; private set => Set(ref _benchPercent, value); }
+
+    private string _benchStatus = "";
+    public string BenchStatus { get => _benchStatus; private set => Set(ref _benchStatus, value); }
+
+    private string _benchError = "";
+    public string BenchError
+    {
+        get => _benchError;
+        private set { if (Set(ref _benchError, value)) { OnPropertyChanged(nameof(HasBenchError)); OnPropertyChanged(nameof(ShowBenchPanel)); } }
+    }
+    public bool HasBenchError => !string.IsNullOrEmpty(_benchError);
+
+    public bool HasBenchResult => _benchRes is not null && !BenchBusy;
+    public bool ShowBenchPanel => BenchBusy || _benchRes is not null || HasBenchError;
+
+    public string BenchTitle => _benchRes is null ? "" : string.Format(Loc.I["db_res_title"], _benchRes.DriveLetter, _benchRes.FileSizeMb);
+    public string BenchVerdict => _benchRes is null ? "" : Loc.I[_benchRes.VerdictKey];
+    public Brush BenchVerdictBg => MakePillBrush(_benchRes?.VerdictKind ?? "muted", 0);
+    public Brush BenchVerdictFg => MakePillBrush(_benchRes?.VerdictKind ?? "muted", 2);
+
+    public string SeqReadNum => _benchRes is null ? "" : FormatSpeed(_benchRes.SeqReadMbS);
+    public string SeqWriteNum => _benchRes is null ? "" : FormatSpeed(_benchRes.SeqWriteMbS);
+    public string Rnd4kReadNum => _benchRes is null ? "" : FormatSpeed(_benchRes.Rnd4kReadMbS);
+    public string Rnd4kWriteNum => _benchRes is null ? "" : FormatSpeed(_benchRes.Rnd4kWriteMbS);
+
+    // Полоски прогресса относительно ожидаемого максимума для данного типа шины
+    private double SeqCap => _d.BusType.Contains("NVMe", StringComparison.OrdinalIgnoreCase) ? 3500.0
+        : _d.MediaType.Equals("HDD", StringComparison.OrdinalIgnoreCase) ? 200.0 : 560.0;
+    private double RndCap => _d.BusType.Contains("NVMe", StringComparison.OrdinalIgnoreCase) ? 90.0
+        : _d.MediaType.Equals("HDD", StringComparison.OrdinalIgnoreCase) ? 2.5 : 45.0;
+
+    public double SeqReadPct => _benchRes is null ? 0 : Math.Clamp(100.0 * _benchRes.SeqReadMbS / SeqCap, 6, 100);
+    public double SeqWritePct => _benchRes is null ? 0 : Math.Clamp(100.0 * _benchRes.SeqWriteMbS / SeqCap, 6, 100);
+    public double Rnd4kReadPct => _benchRes is null ? 0 : Math.Clamp(100.0 * _benchRes.Rnd4kReadMbS / RndCap, 6, 100);
+    public double Rnd4kWritePct => _benchRes is null ? 0 : Math.Clamp(100.0 * _benchRes.Rnd4kWriteMbS / RndCap, 6, 100);
+
+    public RelayCommand RunBenchCommand { get; }
+    public RelayCommand CancelBenchCommand { get; }
+
+    private async Task RunBenchAsync()
+    {
+        if (BenchBusy || _benchDrive is null) return;
+        _benchCts?.Dispose();
+        _benchCts = new CancellationTokenSource();
+        var ct = _benchCts.Token;
+
+        BenchError = "";
+        BenchPercent = 0;
+        BenchStatus = Loc.I["db_st_seqw"];
+        BenchBusy = true;
+
+        var prog = new Progress<DiskBenchProgress>(p =>
+        {
+            BenchPercent = p.Percent;
+            BenchStatus = Loc.I[p.StageKey];
+        });
+
+        try
+        {
+            var res = await Task.Run(() => DiskBenchmarkService.Run(_benchDrive, _d.MediaType, _d.BusType, prog, ct), ct);
+            _benchRes = res;
+            RaiseBenchProps();
+            ToastService.Ok(string.Format(Loc.I["db_toast_done"], _benchDrive, SeqReadNum, SeqWriteNum));
+        }
+        catch (OperationCanceledException)
+        {
+            BenchStatus = "";
+            ToastService.Info(Loc.I["db_cancelled"]);
+        }
+        catch (Exception ex)
+        {
+            BenchError = ex.Message;
+            ToastService.Warn(ex.Message);
+        }
+        finally
+        {
+            BenchBusy = false;
+            OnPropertyChanged(nameof(HasBenchResult));
+            OnPropertyChanged(nameof(ShowBenchPanel));
+        }
+    }
+
+    private void RaiseBenchProps()
+    {
+        OnPropertyChanged(nameof(HasBenchResult));
+        OnPropertyChanged(nameof(ShowBenchPanel));
+        OnPropertyChanged(nameof(BenchTitle));
+        OnPropertyChanged(nameof(BenchVerdict));
+        OnPropertyChanged(nameof(BenchVerdictBg));
+        OnPropertyChanged(nameof(BenchVerdictFg));
+        OnPropertyChanged(nameof(SeqReadNum));
+        OnPropertyChanged(nameof(SeqWriteNum));
+        OnPropertyChanged(nameof(Rnd4kReadNum));
+        OnPropertyChanged(nameof(Rnd4kWriteNum));
+        OnPropertyChanged(nameof(SeqReadPct));
+        OnPropertyChanged(nameof(SeqWritePct));
+        OnPropertyChanged(nameof(Rnd4kReadPct));
+        OnPropertyChanged(nameof(Rnd4kWritePct));
+    }
+
+    public void RefreshVisuals()
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(StateBg));
+        OnPropertyChanged(nameof(StateBorder));
+        OnPropertyChanged(nameof(StateFg));
+        RaiseBenchProps();
+    }
+
+    private static string FormatSpeed(double mbS) => mbS >= 100
+        ? $"{Math.Round(mbS):N0}"
+        : (mbS >= 10 ? $"{mbS:0.0}" : $"{mbS:0.00}");
 
     public List<SmartAttrVm> Attributes { get; }
     public bool HasAttributes => Attributes.Count > 0;

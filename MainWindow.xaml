@@ -173,10 +173,10 @@
                         <TextBlock Text="{Binding [nav_apps], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
-                <RadioButton x:Name="NavInstall" Style="{StaticResource NavButton}" GroupName="nav">
+                <RadioButton x:Name="NavInstall" Style="{StaticResource NavButton}" Padding="10,9" GroupName="nav">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="📦" FontSize="16"/>
-                        <TextBlock Text="{Binding [nav_install], Source={x:Static loc:Loc.I}}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding [nav_install], Source={x:Static loc:Loc.I}}" Margin="9,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="NavFiles" Style="{StaticResource NavButton}" GroupName="nav">
@@ -2797,26 +2797,7 @@
                                         <Button Grid.Column="1" Content="{Binding [hw_copy], Source={x:Static loc:Loc.I}}" Style="{StaticResource GhostButton}"
                                                 Padding="10,4" FontSize="11" Command="{Binding CopyCommand}"/>
                                     </Grid>
-                                    <ItemsControl ItemsSource="{Binding Rows}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,3">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="128"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <ctrl:SelectableText Text="{Binding Label, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
-                                                                         TextWrapping="Wrap" Margin="0,0,10,0"
-                                                                         Visibility="{Binding HasLabel, Converter={StaticResource BoolVis}}"/>
-                                                    <StackPanel Grid.Column="{Binding ValueColumn}" Grid.ColumnSpan="{Binding ValueSpan}">
-                                                        <ctrl:SelectableText Text="{Binding Value, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap" Style="{StaticResource SelectableBrushOrText}"/>
-                                                        <ctrl:SelectableText Text="{Binding Sub, Mode=OneWay}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                                                                             Margin="0,1,0,0" Visibility="{Binding HasSub, Converter={StaticResource BoolVis}}"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <ctrl:SelectableDoc DocumentSource="{Binding RowsDoc, Mode=OneWay}"/>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -2904,9 +2885,14 @@
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                             <ctrl:SelectableText Text="{Binding SizeText, Mode=OneWay}" FontSize="13" Foreground="{DynamicResource MutedBrush}"
-                                                                                 VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                            <Border CornerRadius="6" Padding="10,4" Background="{Binding StateBrush}">
-                                                                <ctrl:SelectableText Text="{Binding StateText, Mode=OneWay}" Foreground="#FF14140F" FontWeight="SemiBold" FontSize="12"/>
+                                                                                 VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                            <Button Content="{Binding [db_btn], Source={x:Static loc:Loc.I}}"
+                                                                    Style="{StaticResource GhostButton}" Padding="11,5" FontSize="12" Margin="0,0,8,0"
+                                                                    Command="{Binding RunBenchCommand}"
+                                                                    Visibility="{Binding CanBenchmark, Converter={StaticResource BoolVis}}"/>
+                                                            <Border CornerRadius="7" Padding="10,4" Background="{Binding StateBg}"
+                                                                    BorderBrush="{Binding StateBorder}" BorderThickness="1">
+                                                                <TextBlock Text="{Binding StateText}" Foreground="{Binding StateFg}" FontWeight="SemiBold" FontSize="12"/>
                                                             </Border>
                                                         </StackPanel>
                                                     </Grid>
@@ -2964,15 +2950,90 @@
                                                     </ItemsControl>
 
                                                     <!-- Проблемы простыми словами (только если есть) -->
-                                                    <ItemsControl ItemsSource="{Binding Issues}" Margin="0,12,0,0"
-                                                                  Visibility="{Binding HasIssues, Converter={StaticResource BoolVis}}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <ctrl:SelectableText Text="{Binding Text, Mode=OneWay, StringFormat='⚠ {0}'}" Foreground="{Binding Brush}"
-                                                                                     FontSize="12" TextWrapping="Wrap" Margin="0,2"/>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
+                                                    <ctrl:SelectableDoc Margin="0,12,0,0" DocumentSource="{Binding IssuesDoc, Mode=OneWay}"
+                                                                        Visibility="{Binding HasIssues, Converter={StaticResource BoolVis}}"/>
+
+                                                    <!-- Блок честного теста скорости диска -->
+                                                    <Border Margin="0,14,0,0" Padding="14,12" CornerRadius="12"
+                                                            Background="{DynamicResource CtrlFillBrush}" BorderBrush="{DynamicResource CtrlBorderBrush}" BorderThickness="1"
+                                                            Visibility="{Binding ShowBenchPanel, Converter={StaticResource BoolVis}}">
+                                                        <StackPanel>
+                                                            <!-- Прогресс теста -->
+                                                            <StackPanel Visibility="{Binding BenchBusy, Converter={StaticResource BoolVis}}">
+                                                                <Grid Margin="0,0,0,8">
+                                                                    <TextBlock Text="{Binding BenchStatus}" FontSize="12.5" FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                                                                    <Button Content="{Binding [db_cancel], Source={x:Static loc:Loc.I}}"
+                                                                            Style="{StaticResource GhostButton}" Padding="10,4" FontSize="11.5"
+                                                                            HorizontalAlignment="Right" Command="{Binding CancelBenchCommand}"/>
+                                                                </Grid>
+                                                                <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding BenchPercent, Mode=OneWay}"
+                                                                             Background="{DynamicResource TrackBrush}" BorderThickness="0"
+                                                                             Foreground="{DynamicResource AccentTextBrush}"/>
+                                                            </StackPanel>
+
+                                                            <!-- Ошибка теста -->
+                                                            <TextBlock Text="{Binding BenchError}" FontSize="12" Foreground="#FFE5484D" TextWrapping="Wrap"
+                                                                       Visibility="{Binding HasBenchError, Converter={StaticResource BoolVis}}"/>
+
+                                                            <!-- Готовые результаты -->
+                                                            <StackPanel Visibility="{Binding HasBenchResult, Converter={StaticResource BoolVis}}">
+                                                                <Grid Margin="0,0,0,10">
+                                                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding BenchTitle}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                                        <Border Background="{Binding BenchVerdictBg}" CornerRadius="5" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding BenchVerdict}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding BenchVerdictFg}"/>
+                                                                        </Border>
+                                                                    </WrapPanel>
+                                                                    <Button Content="{Binding [db_repeat], Source={x:Static loc:Loc.I}}"
+                                                                            Style="{StaticResource GhostButton}" Padding="10,4" FontSize="11.5"
+                                                                            HorizontalAlignment="Right" Command="{Binding RunBenchCommand}"/>
+                                                                </Grid>
+
+                                                                <UniformGrid Columns="4">
+                                                                    <StackPanel Margin="0,0,12,0">
+                                                                        <TextBlock Text="{Binding [db_seq_r], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
+                                                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,5">
+                                                                            <ctrl:SelectableText Text="{Binding SeqReadNum, Mode=OneWay}" FontSize="18" FontWeight="Bold"/>
+                                                                            <TextBlock Text="{Binding [db_mbs], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="4,6,0,0"/>
+                                                                        </StackPanel>
+                                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding SeqReadPct, Mode=OneWay}"
+                                                                                     Background="{DynamicResource TrackBrush}" BorderThickness="0" Foreground="#FFDDB44B"/>
+                                                                    </StackPanel>
+                                                                    <StackPanel Margin="0,0,12,0">
+                                                                        <TextBlock Text="{Binding [db_seq_w], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
+                                                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,5">
+                                                                            <ctrl:SelectableText Text="{Binding SeqWriteNum, Mode=OneWay}" FontSize="18" FontWeight="Bold"/>
+                                                                            <TextBlock Text="{Binding [db_mbs], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="4,6,0,0"/>
+                                                                        </StackPanel>
+                                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding SeqWritePct, Mode=OneWay}"
+                                                                                     Background="{DynamicResource TrackBrush}" BorderThickness="0" Foreground="#FF5AA5FF"/>
+                                                                    </StackPanel>
+                                                                    <StackPanel Margin="0,0,12,0">
+                                                                        <TextBlock Text="{Binding [db_4k_r], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
+                                                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,5">
+                                                                            <ctrl:SelectableText Text="{Binding Rnd4kReadNum, Mode=OneWay}" FontSize="18" FontWeight="Bold"/>
+                                                                            <TextBlock Text="{Binding [db_mbs], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="4,6,0,0"/>
+                                                                        </StackPanel>
+                                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding Rnd4kReadPct, Mode=OneWay}"
+                                                                                     Background="{DynamicResource TrackBrush}" BorderThickness="0" Foreground="#FF3DD68C"/>
+                                                                    </StackPanel>
+                                                                    <StackPanel Margin="0,0,4,0">
+                                                                        <TextBlock Text="{Binding [db_4k_w], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
+                                                                        <StackPanel Orientation="Horizontal" Margin="0,3,0,5">
+                                                                            <ctrl:SelectableText Text="{Binding Rnd4kWriteNum, Mode=OneWay}" FontSize="18" FontWeight="Bold"/>
+                                                                            <TextBlock Text="{Binding [db_mbs], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="4,6,0,0"/>
+                                                                        </StackPanel>
+                                                                        <ProgressBar Height="5" Minimum="0" Maximum="100" Value="{Binding Rnd4kWritePct, Mode=OneWay}"
+                                                                                     Background="{DynamicResource TrackBrush}" BorderThickness="0" Foreground="#FF3DD68C"/>
+                                                                    </StackPanel>
+                                                                </UniformGrid>
+
+                                                                <TextBlock Text="{Binding [db_note], Source={x:Static loc:Loc.I}}" FontSize="11"
+                                                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
 
                                                     <TextBlock Text="{Binding [dh_admin], Source={x:Static loc:Loc.I}}"
                                                                FontSize="11" Foreground="#FFDDB44B" Margin="0,14,0,0"
@@ -3260,9 +3321,7 @@
                                         <TextBlock Text="🛑" FontSize="20" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <TextBlock Text="{Binding [cr_title], Source={x:Static loc:Loc.I}}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
                                     </StackPanel>
-                                    <ctrl:SelectableText Text="{Binding CrashSummary, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0" TextWrapping="Wrap"/>
-                                    <ctrl:SelectableText Text="{Binding CrashRepeat, Mode=OneWay}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap"
-                                                         Visibility="{Binding HasCrashRepeat, Converter={StaticResource BoolVis}}"/>
+                                    <ctrl:SelectableDoc Margin="0,8,0,0" DocumentSource="{Binding CrashHeaderDoc, Mode=OneWay}"/>
                                     <ItemsControl ItemsSource="{Binding Crashes}" Margin="0,12,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -3280,19 +3339,7 @@
                                                                 <ctrl:SelectableText Text="{Binding KindText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding KindBrush}"/>
                                                             </Border>
                                                         </StackPanel>
-                                                        <StackPanel Grid.Column="1">
-                                                            <ctrl:SelectableText Text="{Binding Title, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                            <ctrl:SelectableText Text="{Binding CodeText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
-                                                                                 TextWrapping="Wrap" Visibility="{Binding HasCode, Converter={StaticResource BoolVis}}"/>
-                                                            <ctrl:SelectableText Text="{Binding Explain, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                                                 Visibility="{Binding HasExplain, Converter={StaticResource BoolVis}}"/>
-                                                            <ctrl:SelectableText Text="{Binding Note, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"
-                                                                                 Visibility="{Binding HasNote, Converter={StaticResource BoolVis}}"/>
-                                                            <ctrl:SelectableText Text="{Binding Advice, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                                                 Foreground="{DynamicResource AccentTextBrush}" Visibility="{Binding HasAdvice, Converter={StaticResource BoolVis}}"/>
-                                                            <ctrl:SelectableText Text="{Binding DumpText, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                                                 Visibility="{Binding HasDump, Converter={StaticResource BoolVis}}"/>
-                                                        </StackPanel>
+                                                        <ctrl:SelectableDoc Grid.Column="1" DocumentSource="{Binding CardDoc, Mode=OneWay}"/>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>

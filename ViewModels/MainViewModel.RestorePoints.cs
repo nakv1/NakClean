@@ -103,8 +103,8 @@ public sealed class RestorePointVm : ViewModelBase
     {
         try
         {
-            if (Application.Current?.Resources["BgBrush"] is SolidColorBrush b)
-                return b.Color.R > 200;
+            if (Application.Current?.Resources["TextBrush"] is SolidColorBrush b)
+                return b.Color.R < 100;
         }
         catch { }
         return false;

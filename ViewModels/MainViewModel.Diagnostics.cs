@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using NakClean.Models;
 using NakClean.Services;
@@ -43,6 +45,55 @@ public sealed class HwCardVm
     public string Title { get; }
     public List<HwRowVm> Rows { get; }
     public RelayCommand CopyCommand { get; }
+
+    private FlowDocument? _rowsDoc;
+    /// <summary>Единый выделяемый документ всех строк карточки «Железа» (можно выделить мышкой сразу несколько строк).</summary>
+    public FlowDocument RowsDoc => _rowsDoc ??= BuildRowsDoc();
+
+    private FlowDocument BuildRowsDoc()
+    {
+        var doc = new FlowDocument { PagePadding = new Thickness(0) };
+        var table = new Table { CellSpacing = 0, Margin = new Thickness(0) };
+        table.Columns.Add(new TableColumn { Width = new GridLength(1.0, GridUnitType.Star) });
+        table.Columns.Add(new TableColumn { Width = new GridLength(2.0, GridUnitType.Star) });
+
+        var rg = new TableRowGroup();
+        foreach (var r in Rows)
+        {
+            var tr = new TableRow();
+            var valCell = new TableCell { Padding = new Thickness(0, 3, 0, 3) };
+            var pVal = new Paragraph(new Run(r.Value)) { FontSize = 12.5, Margin = new Thickness(0) };
+            if (r.ValueBrush != null) pVal.Foreground = r.ValueBrush;
+            else pVal.SetResourceReference(TextElement.ForegroundProperty, "TextBrush");
+            valCell.Blocks.Add(pVal);
+
+            if (r.HasSub)
+            {
+                var pSub = new Paragraph(new Run(r.Sub)) { FontSize = 11.5, Margin = new Thickness(0, 1, 0, 0) };
+                pSub.SetResourceReference(TextElement.ForegroundProperty, "MutedBrush");
+                valCell.Blocks.Add(pSub);
+            }
+
+            if (r.HasLabel)
+            {
+                var lblCell = new TableCell { Padding = new Thickness(0, 3, 10, 3) };
+                var pLbl = new Paragraph(new Run(r.Label)) { FontSize = 12, Margin = new Thickness(0) };
+                pLbl.SetResourceReference(TextElement.ForegroundProperty, "MutedBrush");
+                lblCell.Blocks.Add(pLbl);
+                tr.Cells.Add(lblCell);
+                tr.Cells.Add(valCell);
+            }
+            else
+            {
+                valCell.ColumnSpan = 2;
+                tr.Cells.Add(valCell);
+            }
+            rg.Rows.Add(tr);
+        }
+        table.RowGroups.Add(rg);
+        doc.Blocks.Add(table);
+        return doc;
+    }
 
     public string ToText()
     {
@@ -406,5 +457,10 @@ public sealed partial class MainViewModel
             DiagTiles.Add(new DiagTileVm { Glyph = "✓", Title = Loc.I["dg_devices"], Target = "hw", Value = "…" });
             DiagTiles.Add(new DiagTileVm { Glyph = "🛡", Title = Loc.I["dg_security"], Target = "hw", Value = "…" });
         }
+    }
+
+    public void RefreshDiskHealthVisuals()
+    {
+        foreach (var d in DiskHealth) d.RefreshVisuals();
     }
 }

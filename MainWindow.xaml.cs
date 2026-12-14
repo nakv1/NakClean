@@ -421,6 +421,7 @@ public partial class MainWindow : Window
         _isLight = !_isLight;
         ApplyTheme(_isLight);
         Vm?.RefreshRestorePointsVisuals();
+        Vm?.RefreshDiskHealthVisuals();
         _settings.Theme = _isLight ? "light" : "dark";
         _settings.Save();
     }

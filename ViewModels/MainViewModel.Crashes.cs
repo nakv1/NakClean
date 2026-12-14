@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using NakClean.Services;
 
@@ -23,6 +25,56 @@ public sealed class CrashVm
     public bool HasCode => CodeText.Length > 0;
     public bool HasNote => Note.Length > 0;
     public bool HasDump => DumpText.Length > 0;
+
+    private FlowDocument? _cardDoc;
+    /// <summary>Единый выделяемый документ всей правой части карточки сбоя (заголовок + код + описание + совет + дамп).</summary>
+    public FlowDocument CardDoc => _cardDoc ??= BuildCardDoc();
+
+    private FlowDocument BuildCardDoc()
+    {
+        var doc = new FlowDocument { PagePadding = new Thickness(0) };
+
+        var pTitle = new Paragraph(new Run(Title))
+        {
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0)
+        };
+        pTitle.SetResourceReference(TextElement.ForegroundProperty, "TextBrush");
+        doc.Blocks.Add(pTitle);
+
+        if (HasCode)
+        {
+            var pCode = new Paragraph(new Run(CodeText)) { FontSize = 11, Margin = new Thickness(0, 2, 0, 0) };
+            pCode.SetResourceReference(TextElement.ForegroundProperty, "MutedBrush");
+            doc.Blocks.Add(pCode);
+        }
+        if (HasExplain)
+        {
+            var pExp = new Paragraph(new Run(Explain)) { FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0) };
+            pExp.SetResourceReference(TextElement.ForegroundProperty, "TextBrush");
+            doc.Blocks.Add(pExp);
+        }
+        if (HasNote)
+        {
+            var pNote = new Paragraph(new Run(Note)) { FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0) };
+            pNote.SetResourceReference(TextElement.ForegroundProperty, "TextBrush");
+            doc.Blocks.Add(pNote);
+        }
+        if (HasAdvice)
+        {
+            var pAdv = new Paragraph(new Run(Advice)) { FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0) };
+            pAdv.SetResourceReference(TextElement.ForegroundProperty, "AccentTextBrush");
+            doc.Blocks.Add(pAdv);
+        }
+        if (HasDump)
+        {
+            var pDump = new Paragraph(new Run(DumpText)) { FontSize = 11, Margin = new Thickness(0, 6, 0, 0) };
+            pDump.SetResourceReference(TextElement.ForegroundProperty, "MutedBrush");
+            doc.Blocks.Add(pDump);
+        }
+        return doc;
+    }
 }
 
 // ---------- Диагностика: «Сбои» (синие экраны и внезапные выключения) ----------
@@ -33,11 +85,32 @@ public sealed partial class MainViewModel
     private bool _crashReading;
 
     private string _crashSummary = "";
-    public string CrashSummary { get => _crashSummary; private set => Set(ref _crashSummary, value); }
+    public string CrashSummary { get => _crashSummary; private set { if (Set(ref _crashSummary, value)) OnPropertyChanged(nameof(CrashHeaderDoc)); } }
 
     private string _crashRepeat = "";
-    public string CrashRepeat { get => _crashRepeat; private set { if (Set(ref _crashRepeat, value)) OnPropertyChanged(nameof(HasCrashRepeat)); } }
+    public string CrashRepeat { get => _crashRepeat; private set { if (Set(ref _crashRepeat, value)) { OnPropertyChanged(nameof(HasCrashRepeat)); OnPropertyChanged(nameof(CrashHeaderDoc)); } } }
     public bool HasCrashRepeat => _crashRepeat.Length > 0;
+
+    public FlowDocument CrashHeaderDoc
+    {
+        get
+        {
+            var doc = new FlowDocument { PagePadding = new Thickness(0) };
+            if (!string.IsNullOrEmpty(_crashSummary))
+            {
+                var p1 = new Paragraph(new Run(_crashSummary)) { FontSize = 12.5, Margin = new Thickness(0) };
+                p1.SetResourceReference(TextElement.ForegroundProperty, "MutedBrush");
+                doc.Blocks.Add(p1);
+            }
+            if (HasCrashRepeat)
+            {
+                var p2 = new Paragraph(new Run(_crashRepeat)) { FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
+                p2.SetResourceReference(TextElement.ForegroundProperty, "AccentTextBrush");
+                doc.Blocks.Add(p2);
+            }
+            return doc;
+        }
+    }
 
     private async Task LoadCrashesAsync()
     {
