@@ -113,6 +113,50 @@ public static class CleanEngine
             ? new List<string>()
             : Existing(Path.Combine(steam, "steamapps", "shadercache"));
 
+        // Веб-кэш Steam (htmlcache: магазин и оверлей). Папки Cookies, config\loginusers.vdf и ssfn* НЕ трогаем.
+        var steamWeb = Existing(
+            Path.Combine(Local, "Steam", "htmlcache", "Cache"),
+            Path.Combine(Local, "Steam", "htmlcache", "Code Cache"),
+            Path.Combine(Local, "Steam", "htmlcache", "GPUCache"));
+        if (!string.IsNullOrEmpty(steam))
+        {
+            string httpCache = Path.Combine(steam, "appcache", "httpcache");
+            if (Directory.Exists(httpCache)) steamWeb.Add(httpCache);
+        }
+
+        // Epic Games Launcher: только webcache* и логи (без Saved\Config и токенов входа)
+        var epicCache = new List<string>();
+        epicCache.AddRange(Glob(Path.Combine(Local, "EpicGamesLauncher", "Saved"), "webcache*", ""));
+        epicCache.AddRange(Existing(Path.Combine(Local, "EpicGamesLauncher", "Saved", "Logs")));
+
+        // Battle.net / EA App / Ubisoft Connect: только браузерный кэш и логи
+        var gameLaunchers = Existing(
+            Path.Combine(Local, "Battle.net", "BrowserCache"),
+            Path.Combine(progData, "Battle.net", "Agent", "Logs"),
+            Path.Combine(Local, "Electronic Arts", "EA Desktop", "cache"),
+            Path.Combine(Local, "Origin", "WebCache"),
+            Path.Combine(Local, "Ubisoft Game Launcher", "cache"),
+            Path.Combine(Local, "Ubisoft Game Launcher", "logs"));
+
+        // Редакторы кода (VS Code / Cursor): только Cache / CachedData / Code Cache / GPUCache (настройки, расширения и вход не трогаем)
+        var ideCache = Existing(
+            Path.Combine(Roaming, "Code", "Cache"),
+            Path.Combine(Roaming, "Code", "CachedData"),
+            Path.Combine(Roaming, "Code", "Code Cache"),
+            Path.Combine(Roaming, "Code", "GPUCache"),
+            Path.Combine(Roaming, "Cursor", "Cache"),
+            Path.Combine(Roaming, "Cursor", "CachedData"),
+            Path.Combine(Roaming, "Cursor", "Code Cache"),
+            Path.Combine(Roaming, "Cursor", "GPUCache"));
+
+        // Кэш пакетов разработки (по умолчанию снято): только HTTP-кэши скачивания, НЕ трогает установленные venv/node_modules/.nuget\packages
+        var devPkgCache = Existing(
+            Path.Combine(Local, "pip", "cache"),
+            Path.Combine(Local, "npm-cache"),
+            Path.Combine(Roaming, "npm-cache"),
+            Path.Combine(Local, "NuGet", "v3-cache"),
+            Path.Combine(Local, "NuGet", "plugins-cache"));
+
         var brave = new List<string>();
         brave.AddRange(Glob(Path.Combine(Local, "BraveSoftware", "Brave-Browser", "User Data"), "*", "Cache"));
         brave.AddRange(Glob(Path.Combine(Local, "BraveSoftware", "Brave-Browser", "User Data"), "*", Path.Combine("Code Cache", "js")));
@@ -273,91 +317,126 @@ public static class CleanEngine
                 Id = "chrome", Group = "Браузеры", Glyph = "🌐",
                 Name = "Кэш Google Chrome",
                 Description = "Кэш страниц и кода (история и пароли не трогаем)",
-                Roots = chrome,
+                Roots = chrome, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "edge", Group = "Браузеры", Glyph = "🧭",
                 Name = "Кэш Microsoft Edge",
                 Description = "Кэш страниц Edge",
-                Roots = edge,
+                Roots = edge, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "firefox", Group = "Браузеры", Glyph = "🦊",
                 Name = "Кэш Mozilla Firefox",
                 Description = "cache2 - кэш страниц Firefox",
-                Roots = firefox,
+                Roots = firefox, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "brave", Group = "Браузеры", Glyph = "🦁",
                 Name = "Кэш Brave",
                 Description = "Кэш страниц и кода Brave",
-                Roots = brave,
+                Roots = brave, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "opera", Group = "Браузеры", Glyph = "🅾",
                 Name = "Кэш Opera",
                 Description = "Кэш страниц Opera",
-                Roots = opera,
+                Roots = opera, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "yandex", Group = "Браузеры", Glyph = "Я",
                 Name = "Кэш Яндекс.Браузера",
                 Description = "Кэш страниц и кода (история, пароли и вкладки не трогаются)",
-                Roots = yandex,
+                Roots = yandex, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "vivaldi", Group = "Браузеры", Glyph = "🌐",
                 Name = "Кэш Vivaldi",
                 Description = "Кэш страниц и кода Vivaldi",
-                Roots = vivaldi,
+                Roots = vivaldi, SafeNoteKey = "cat_safe_browser",
             },
             new()
             {
                 Id = "discord", Group = "Программы", Glyph = "🎧",
                 Name = "Кэш Discord",
                 Description = "Кэш страниц, кода и GPU (история чатов не трогается)",
-                Roots = discord,
+                Roots = discord, SafeNoteKey = "cat_safe_app",
             },
             new()
             {
                 Id = "spotify", Group = "Программы", Glyph = "🎵",
                 Name = "Кэш Spotify",
                 Description = "Кэш загруженных данных. Плейлисты останутся, но скачанные для офлайна треки придётся скачать заново",
-                Roots = spotify,
+                Roots = spotify, SafeNoteKey = "cat_safe_app",
             },
             new()
             {
                 Id = "teams", Group = "Программы", Glyph = "👥",
                 Name = "Кэш Microsoft Teams",
                 Description = "Кэш страниц, кода, GPU и вложений",
-                Roots = teams,
+                Roots = teams, SafeNoteKey = "cat_safe_app",
             },
             new()
             {
                 Id = "slack", Group = "Программы", Glyph = "💬",
                 Name = "Кэш Slack",
                 Description = "Кэш страниц и сервис-воркеров",
-                Roots = slack,
+                Roots = slack, SafeNoteKey = "cat_safe_app",
             },
             new()
             {
                 Id = "telegram", Group = "Программы", Glyph = "✈",
                 Name = "Кэш Telegram",
                 Description = "Картинки и видео из чатов - скачаются снова при просмотре. Переписка и вход не трогаются. Telegram нужно закрыть",
-                Roots = telegram, MustBeClosed = new[] { "Telegram" },
+                Roots = telegram, MustBeClosed = new[] { "Telegram" }, SafeNoteKey = "cat_safe_telegram",
             },
             new()
             {
                 Id = "steam_shader", Group = "Программы", Glyph = "🎮",
                 Name = "Кэш шейдеров Steam",
                 Description = "shadercache - пересоздаётся при запуске игр",
-                Roots = steamShader,
+                Roots = steamShader, SafeNoteKey = "cat_safe_steam",
+            },
+            new()
+            {
+                Id = "steam_web", Group = "Программы", Glyph = "🎮",
+                Name = "Веб-кэш Steam",
+                Description = "htmlcache магазина и оверлея - логин, пароли и игры не трогаются",
+                Roots = steamWeb, SafeNoteKey = "cat_safe_steam",
+            },
+            new()
+            {
+                Id = "epic_cache", Group = "Программы", Glyph = "🕹",
+                Name = "Кэш Epic Games Launcher",
+                Description = "Веб-кэш и логи лаунчера - вход в аккаунт и игры не трогаются",
+                Roots = epicCache, SafeNoteKey = "cat_safe_launcher",
+            },
+            new()
+            {
+                Id = "game_launchers", Group = "Программы", Glyph = "🎯",
+                Name = "Кэш Battle.net, EA App и Ubisoft",
+                Description = "Браузерный кэш и логи игровых лаунчеров - аккаунты и игры не трогаются",
+                Roots = gameLaunchers, SafeNoteKey = "cat_safe_launcher",
+            },
+            new()
+            {
+                Id = "ide_cache", Group = "Программы", Glyph = "💻",
+                Name = "Кэш редакторов (VS Code / Cursor)",
+                Description = "Временный кэш интерфейса и GPU - настройки, расширения и входы не трогаются",
+                Roots = ideCache, SafeNoteKey = "cat_safe_ide",
+            },
+            new()
+            {
+                Id = "dev_pkg_cache", Group = "Программы", Glyph = "📦",
+                Name = "Кэш пакетов разработки (pip / npm / NuGet)",
+                Description = "Скачанные архивы библиотек - установленные проекты и окружения не трогаются",
+                Roots = devPkgCache, Selected = false, SafeNoteKey = "cat_safe_dev",
             },
         };
 

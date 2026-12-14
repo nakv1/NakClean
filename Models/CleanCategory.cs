@@ -1,9 +1,14 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using NakClean.Services;
 using NakClean.ViewModels;
 
 namespace NakClean.Models;
 
 public enum TargetKind { Directory, RecycleBin }
+
+public sealed record CleanPreviewFile(string Path, string SizeText);
 
 /// <summary>Одна категория мусора: что чистим, сколько весит, выбрана ли.</summary>
 public sealed class CleanCategory : ViewModelBase
@@ -34,6 +39,155 @@ public sealed class CleanCategory : ViewModelBase
     /// <summary>Помечать ли категорию как требующую прав администратора.</summary>
     public bool NeedsAdmin { get; init; }
 
+    /// <summary>Ключ зелёной подсказки безопасности в предпросмотре (например, что пароли и вход не трогаются).</summary>
+    public string? SafeNoteKey { get; init; }
+    public bool HasSafeNote => !string.IsNullOrEmpty(SafeNoteKey);
+    public string SafeNoteText => HasSafeNote ? Loc.I[SafeNoteKey!] : "";
+
+    public bool CanPreview => Kind == TargetKind.Directory && (Roots.Count > 0 || Files.Count > 0);
+    public ObservableCollection<CleanPreviewFile> PreviewFiles { get; } = new();
+
+    private bool _previewExpanded;
+    public bool PreviewExpanded
+    {
+        get => _previewExpanded;
+        set
+        {
+            if (Set(ref _previewExpanded, value))
+                OnPropertyChanged(nameof(PreviewBtnText));
+        }
+    }
+
+    private bool _previewLoading;
+    public bool PreviewLoading
+    {
+        get => _previewLoading;
+        private set
+        {
+            if (Set(ref _previewLoading, value))
+                OnPropertyChanged(nameof(PreviewEmptyVisible));
+        }
+    }
+
+    private bool _previewLoaded;
+    private string _previewMoreText = "";
+    public string PreviewMoreText
+    {
+        get => _previewMoreText;
+        private set { if (Set(ref _previewMoreText, value)) OnPropertyChanged(nameof(HasPreviewMore)); }
+    }
+    public bool HasPreviewMore => !string.IsNullOrEmpty(_previewMoreText);
+    public bool PreviewEmptyVisible => !PreviewLoading && _previewLoaded && PreviewFiles.Count == 0;
+    public string PreviewBtnText => Loc.I[PreviewExpanded ? "clean_pv_hide" : "clean_pv_show"];
+
+    private RelayCommand? _togglePreviewCommand;
+    public RelayCommand TogglePreviewCommand => _togglePreviewCommand ??= new RelayCommand(() => _ = TogglePreviewAsync());
+
+    private RelayCommand? _openFolderCommand;
+    public RelayCommand OpenFolderCommand => _openFolderCommand ??= new RelayCommand(OpenFirstFolder);
+
+    private async Task TogglePreviewAsync()
+    {
+        if (!CanPreview) return;
+        if (PreviewExpanded) { PreviewExpanded = false; return; }
+        PreviewExpanded = true;
+        if (_previewLoaded) return;
+
+        PreviewLoading = true;
+        PreviewFiles.Clear();
+        PreviewMoreText = "";
+        try
+        {
+            var (top, totalCount, rootsCount) = await Task.Run(CollectPreviewFiles);
+            PreviewFiles.Clear();
+            foreach (var item in top) PreviewFiles.Add(item);
+            int rest = Math.Max(0, totalCount - top.Count);
+            PreviewMoreText = rest > 0
+                ? string.Format(Loc.I["clean_pv_more"], rest.ToString("N0"), rootsCount)
+                : "";
+            _previewLoaded = true;
+        }
+        finally
+        {
+            PreviewLoading = false;
+            OnPropertyChanged(nameof(PreviewEmptyVisible));
+        }
+    }
+
+    private (List<CleanPreviewFile> Top, int TotalCount, int RootsCount) CollectPreviewFiles()
+    {
+        const int MaxShown = 8;
+        var found = new List<(string Path, long Size)>();
+        int total = 0;
+        int rootsUsed = 0;
+
+        foreach (var root in Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            rootsUsed++;
+            try
+            {
+                var opts = new EnumerationOptions
+                {
+                    IgnoreInaccessible = true,
+                    RecurseSubdirectories = Recursive,
+                    AttributesToSkip = FileAttributes.ReparsePoint
+                };
+                foreach (var fp in Directory.EnumerateFiles(root, Pattern, opts))
+                {
+                    try
+                    {
+                        var fi = new FileInfo(fp);
+                        if (!fi.Exists) continue;
+                        total++;
+                        long len = fi.Length;
+                        if (found.Count < MaxShown * 4 || len > found[^1].Size)
+                            found.Add((fp, len));
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        foreach (var f in Files)
+        {
+            try
+            {
+                var fi = new FileInfo(f);
+                if (!fi.Exists) continue;
+                total++;
+                found.Add((f, fi.Length));
+            }
+            catch { }
+        }
+
+        found.Sort((a, b) => b.Size.CompareTo(a.Size));
+        var top = found.Take(MaxShown).Select(x => new CleanPreviewFile(x.Path, Format.Bytes(x.Size))).ToList();
+        return (top, total, Math.Max(1, rootsUsed));
+    }
+
+    private void OpenFirstFolder()
+    {
+        try
+        {
+            string? dir = Roots.FirstOrDefault(Directory.Exists);
+            if (dir is null && Files.Count > 0)
+                dir = Path.GetDirectoryName(Files[0]);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    public void InvalidatePreview()
+    {
+        _previewLoaded = false;
+        if (PreviewExpanded && SizeBytes == 0) PreviewExpanded = false;
+        PreviewFiles.Clear();
+        PreviewMoreText = "";
+    }
+
     private bool _selected = true;
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
 
@@ -41,7 +195,14 @@ public sealed class CleanCategory : ViewModelBase
     public long SizeBytes
     {
         get => _sizeBytes;
-        set { if (Set(ref _sizeBytes, value)) OnPropertyChanged(nameof(SizeText)); }
+        set
+        {
+            if (Set(ref _sizeBytes, value))
+            {
+                OnPropertyChanged(nameof(SizeText));
+                InvalidatePreview();
+            }
+        }
     }
 
     private int _fileCount;
@@ -86,6 +247,8 @@ public sealed class CleanCategory : ViewModelBase
         OnPropertyChanged(nameof(DescriptionText));
         OnPropertyChanged(nameof(GroupText));
         OnPropertyChanged(nameof(DetailText));
+        OnPropertyChanged(nameof(PreviewBtnText));
+        OnPropertyChanged(nameof(SafeNoteText));
     }
 
     public string DetailText

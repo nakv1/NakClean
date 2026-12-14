@@ -448,36 +448,92 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Card}" Margin="0,4" Padding="14">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
 
-                                            <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="22" Width="32" TextAlignment="Center"
-                                                       Margin="11,0" VerticalAlignment="Center"/>
-                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding NameText}" FontSize="14" FontWeight="SemiBold"/>
-                                                    <Border Background="#33F59E0B" CornerRadius="4" Padding="6,1" Margin="8,0,0,0"
-                                                            VerticalAlignment="Center"
-                                                            Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolVis}}">
-                                                        <TextBlock Text="{Binding [clean_admin], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="#FFF59E0B"/>
-                                                    </Border>
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding Selected}" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="22" Width="32" TextAlignment="Center"
+                                                           Margin="11,0" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding NameText}" FontSize="14" FontWeight="SemiBold"/>
+                                                        <Border Background="#33F59E0B" CornerRadius="4" Padding="6,1" Margin="8,0,0,0"
+                                                                VerticalAlignment="Center"
+                                                                Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolVis}}">
+                                                            <TextBlock Text="{Binding [clean_admin], Source={x:Static loc:Loc.I}}" FontSize="10" Foreground="#FFF59E0B"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding DescriptionText}" FontSize="12"
+                                                               Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding DescriptionText}" FontSize="12"
-                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                <TextBlock Text="{Binding SizeText}" FontSize="16" FontWeight="Bold"
-                                                           HorizontalAlignment="Right"/>
-                                                <TextBlock Text="{Binding DetailText}" FontSize="11"
-                                                           Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"/>
-                                            </StackPanel>
-                                        </Grid>
+                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0">
+                                                    <TextBlock Text="{Binding SizeText}" FontSize="16" FontWeight="Bold"
+                                                               HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding DetailText}" FontSize="11"
+                                                               Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="4" Content="{Binding PreviewBtnText}"
+                                                        Style="{StaticResource GhostButton}" Padding="9,5" FontSize="11.5"
+                                                        Margin="10,0,0,0" VerticalAlignment="Center"
+                                                        Command="{Binding TogglePreviewCommand}"
+                                                        Visibility="{Binding CanPreview, Converter={StaticResource BoolVis}}"/>
+                                            </Grid>
+
+                                            <!-- Предпросмотр конкретных папок и крупнейших файлов категории -->
+                                            <Border Margin="34,10,0,2" Padding="12,10" CornerRadius="10"
+                                                    Background="{DynamicResource CtrlFillBrush}" BorderBrush="{DynamicResource CtrlBorderBrush}" BorderThickness="1"
+                                                    Visibility="{Binding PreviewExpanded, Converter={StaticResource BoolVis}}">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,6">
+                                                        <TextBlock Text="{Binding [clean_pv_head], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <Button Content="{Binding [clean_pv_open], Source={x:Static loc:Loc.I}}"
+                                                                Style="{StaticResource GhostButton}" Padding="9,3" FontSize="11"
+                                                                HorizontalAlignment="Right" Command="{Binding OpenFolderCommand}"/>
+                                                    </Grid>
+
+                                                    <TextBlock Text="{Binding [det_scanning], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                               Foreground="{DynamicResource MutedBrush}"
+                                                               Visibility="{Binding PreviewLoading, Converter={StaticResource BoolVis}}"/>
+
+                                                    <TextBlock Text="{Binding [clean_pv_empty], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                               Foreground="{DynamicResource MutedBrush}"
+                                                               Visibility="{Binding PreviewEmptyVisible, Converter={StaticResource BoolVis}}"/>
+
+                                                    <ItemsControl ItemsSource="{Binding PreviewFiles}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid Margin="0,2">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Path}" FontSize="11.5"
+                                                                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                                                               ToolTip="{Binding Path}"/>
+                                                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="11.5"
+                                                                               FontWeight="SemiBold" Margin="12,0,0,0"/>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+
+                                                    <TextBlock Text="{Binding PreviewMoreText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                                               Margin="0,4,0,0" Visibility="{Binding HasPreviewMore, Converter={StaticResource BoolVis}}"/>
+
+                                                    <TextBlock Text="{Binding SafeNoteText}" FontSize="11" Foreground="#FF3DD68C"
+                                                               TextWrapping="Wrap" Margin="0,6,0,0"
+                                                               Visibility="{Binding HasSafeNote, Converter={StaticResource BoolVis}}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -507,6 +563,16 @@
                                         Command="{Binding CleanCommand}" Padding="26,12"/>
                             </StackPanel>
                         </Grid>
+                    </Border>
+
+                    <!-- Оверлей занятости (только поверх вкладки «Очистка», не мешает другим разделам) -->
+                    <Border Grid.Row="0" Grid.RowSpan="3" CornerRadius="12" Background="#AA0A1020"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ctrl:AnimatedHourglass HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding Status}" Margin="0,12,0,0" FontSize="15" FontWeight="Medium"
+                                       Foreground="#FFF5F5F7" HorizontalAlignment="Center"/>
+                        </StackPanel>
                     </Border>
                     </Grid>
 
@@ -3424,14 +3490,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Оверлей занятости -->
-                <Border Background="#AA0A1020" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <ctrl:AnimatedHourglass HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding Status}" Margin="0,12,0,0" FontSize="15" FontWeight="Medium"
-                                   Foreground="#FFF5F5F7" HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
             </Grid>
         </Grid>
 
