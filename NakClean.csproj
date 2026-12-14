@@ -10,7 +10,7 @@
     <AssemblyName>NakClean</AssemblyName>
     <RootNamespace>NakClean</RootNamespace>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Version>1.9.5</Version>
+    <Version>2.0.0</Version>
     <Company>nak</Company>
     <Authors>nak</Authors>
     <Product>NakClean</Product>
