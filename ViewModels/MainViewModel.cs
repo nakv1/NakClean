@@ -224,6 +224,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InitPrivacy();
         InitDuplicates();
         InitRestorePoints();
+        InitPower();
 
         BuildMaintenanceTasks();
 
@@ -1278,6 +1279,7 @@ public sealed partial class MainViewModel : ViewModelBase
         foreach (var m in MaintenanceTasks) m.RaiseLocalized();
         UpdateMemTestInfo();
         RefreshRestorePointsVisuals();
+        RefreshPowerVisuals();
 
         // запуск: колонка «Вкл» (Да/Нет), задачи, службы, контекстное меню
         foreach (var s in StartupEntries) s.RaiseLocalized();

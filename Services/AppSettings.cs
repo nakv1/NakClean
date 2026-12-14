@@ -15,6 +15,9 @@ public sealed class AppSettings
     // приветственное уведомление во вкладке «Установка программ» уже показано
     public bool InstallIntroSeen { get; set; }
 
+    // последний выставленный лимит заряда батареи ноутбука (ASUS: 60 / 80 / 100; 0 - не задавался)
+    public int BatteryLimitPercent { get; set; }
+
     private static string PathFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "NakClean", "settings.json");

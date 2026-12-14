@@ -691,6 +691,8 @@
                                        Visibility="{Binding IsChecked, ElementName=OptTabPerf, Converter={StaticResource BoolVis}}"/>
                             <TextBlock Text="{Binding PrivacyNote}" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding IsChecked, ElementName=OptTabPrivacy, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Text="{Binding PowerNote}" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsChecked, ElementName=OptTabPower, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
 
                         <!-- Кнопки действий (Производительность) -->
@@ -709,11 +711,19 @@
                             <Button Content="{Binding [priv_apply], Source={x:Static loc:Loc.I}}" Style="{StaticResource AccentButton}" Padding="18,9" Command="{Binding ApplyPrivacyCommand}"/>
                         </StackPanel>
 
-                        <!-- Переключатель подвкладок: Производительность | Приватность -->
+                        <!-- Кнопки действий (Питание) -->
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                    Visibility="{Binding IsChecked, ElementName=OptTabPower, Converter={StaticResource BoolVis}}">
+                            <Button Content="↻" Style="{StaticResource GhostButton}" Command="{Binding RefreshPowerCommand}"/>
+                        </StackPanel>
+
+                        <!-- Переключатель подвкладок: Производительность | Приватность | Питание -->
                         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="-10,8,0,0">
                             <RadioButton x:Name="OptTabPerf" Content="{Binding [opt_tab_perf], Source={x:Static loc:Loc.I}}"
                                          Style="{StaticResource NavButton}" GroupName="optsub" IsChecked="True"/>
                             <RadioButton x:Name="OptTabPrivacy" Content="{Binding [opt_tab_priv], Source={x:Static loc:Loc.I}}"
+                                         Style="{StaticResource NavButton}" GroupName="optsub"/>
+                            <RadioButton x:Name="OptTabPower" Content="{Binding [opt_tab_power], Source={x:Static loc:Loc.I}}"
                                          Style="{StaticResource NavButton}" GroupName="optsub"/>
                         </StackPanel>
                     </Grid>
@@ -950,6 +960,299 @@
                             </StackPanel>
                         </Border>
                     </Grid>
+
+                    <!-- ===== Подвкладка 3: Питание и гибернация ===== -->
+                    <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Margin="6,2,6,0"
+                                  Visibility="{Binding IsChecked, ElementName=OptTabPower, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <!-- Карточка 1: Схемы электропитания -->
+                            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding [pw_plans_h], Source={x:Static loc:Loc.I}}" FontSize="15" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding [pw_plans_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,10" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding CustomPlanText}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,0,8"
+                                               Visibility="{Binding HasCustomPlan, Converter={StaticResource BoolVis}}"/>
+
+                                    <UniformGrid Columns="2">
+                                        <!-- Экономия энергии -->
+                                        <Button Command="{Binding SetPlanSaverCommand}" Cursor="Hand" Margin="0,0,8,8" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderSaver}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="14,11">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding [pw_saver_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Border Background="#283DD68C" CornerRadius="5" Padding="7,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding IsPlanSaver, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding [pw_active], Source={x:Static loc:Loc.I}}" FontSize="11" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding [pw_saver_d], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Сбалансированный -->
+                                        <Button Command="{Binding SetPlanBalancedCommand}" Cursor="Hand" Margin="0,0,0,8" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBalanced}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="14,11">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding [pw_bal_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Border Background="#283DD68C" CornerRadius="5" Padding="7,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding IsPlanBalanced, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding [pw_active], Source={x:Static loc:Loc.I}}" FontSize="11" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding [pw_bal_d], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Высокая производительность -->
+                                        <Button Command="{Binding SetPlanHighCommand}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderHigh}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="14,11">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding [pw_high_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Border Background="#283DD68C" CornerRadius="5" Padding="7,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding IsPlanHigh, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding [pw_active], Source={x:Static loc:Loc.I}}" FontSize="11" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding [pw_high_d], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Максимальная производительность -->
+                                        <Button Command="{Binding SetPlanUltimateCommand}" Cursor="Hand" Margin="0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderUltimate}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="14,11">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <WrapPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding [pw_ult_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <Border Background="#283DD68C" CornerRadius="5" Padding="7,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding IsPlanUltimate, Converter={StaticResource BoolVis}}">
+                                                        <TextBlock Text="{Binding [pw_active], Source={x:Static loc:Loc.I}}" FontSize="11" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                                    </Border>
+                                                    <Border Background="#28DDB44B" CornerRadius="5" Padding="7,2" Margin="8,0,0,0"
+                                                            Visibility="{Binding IsPlanUltimate, Converter={StaticResource InvBoolVis}}">
+                                                        <TextBlock Text="{Binding [pw_ult_tag], Source={x:Static loc:Loc.I}}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding [pw_ult_d], Source={x:Static loc:Loc.I}}" FontSize="11.5"
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Карточка 2: Файл гибернации hiberfil.sys -->
+                            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding [pw_hib_h], Source={x:Static loc:Loc.I}}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Border Background="#28DDB44B" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding HiberBadgeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding [pw_hib_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12" TextWrapping="Wrap"/>
+
+                                    <UniformGrid Columns="3">
+                                        <!-- Полная -->
+                                        <Button Command="{Binding SetHiberFullCommand}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderHiberFull}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding [pw_hib_full_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding HiberFullSizeText}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="0,3,0,4"/>
+                                                <TextBlock Text="{Binding [pw_hib_full_d], Source={x:Static loc:Loc.I}}" FontSize="11"
+                                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Сжатая -->
+                                        <Button Command="{Binding SetHiberReducedCommand}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderHiberReduced}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding [pw_hib_red_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding HiberReducedSizeText}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="0,3,0,4" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding [pw_hib_red_d], Source={x:Static loc:Loc.I}}" FontSize="11"
+                                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Отключена -->
+                                        <Button Command="{Binding SetHiberOffCommand}" Cursor="Hand" Margin="0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderHiberOff}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding [pw_hib_off_t], Source={x:Static loc:Loc.I}}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding HiberOffSizeText}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="0,3,0,4" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding [pw_hib_off_d], Source={x:Static loc:Loc.I}}" FontSize="11"
+                                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Карточка 3: Защита батареи ноутбука (только на ноутбуках) -->
+                            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10"
+                                    Visibility="{Binding ShowBatteryLimitSection, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding [pw_bat_h], Source={x:Static loc:Loc.I}}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Border Background="#283DD68C" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding BatteryLimitSupported, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="{Binding BatteryLimitBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding [pw_bat_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+
+                                    <!-- ASUS: 60% / 80% / 100% -->
+                                    <UniformGrid Columns="3" Visibility="{Binding BatteryLimitAsus, Converter={StaticResource BoolVis}}">
+                                        <Button Command="{Binding SetBatLim60Command}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBat60}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="60%" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                                <TextBlock Text="{Binding [pw_bat_60_t], Source={x:Static loc:Loc.I}}" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,2"/>
+                                                <TextBlock Text="{Binding [pw_bat_60_d], Source={x:Static loc:Loc.I}}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Command="{Binding SetBatLim80Command}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBat80}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="80%" FontSize="16" FontWeight="Bold" Foreground="#FF3DD68C"/>
+                                                <TextBlock Text="{Binding [pw_bat_80_t], Source={x:Static loc:Loc.I}}" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,2"/>
+                                                <TextBlock Text="{Binding [pw_bat_80_d], Source={x:Static loc:Loc.I}}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Command="{Binding SetBatLim100Command}" Cursor="Hand" Margin="0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBat100}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="100%" FontSize="16" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding [pw_bat_100_t], Source={x:Static loc:Loc.I}}" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,2"/>
+                                                <TextBlock Text="{Binding [pw_bat_100_d], Source={x:Static loc:Loc.I}}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+
+                                    <!-- Lenovo: Conservation (~60-80%) / 100% -->
+                                    <UniformGrid Columns="2" Visibility="{Binding BatteryLimitLenovo, Converter={StaticResource BoolVis}}">
+                                        <Button Command="{Binding SetBatLim80Command}" Cursor="Hand" Margin="0,0,8,0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBat80}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding [pw_bat_len_on_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FF3DD68C"/>
+                                                <TextBlock Text="{Binding [pw_bat_80_d], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Command="{Binding SetBatLim100Command}" Cursor="Hand" Margin="0" HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{Binding BorderBat100}"
+                                                            BorderThickness="1.5" CornerRadius="12" Padding="12,10">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding [pw_bat_100_t], Source={x:Static loc:Loc.I}}" FontSize="13.5" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding [pw_bat_100_d], Source={x:Static loc:Loc.I}}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+
+                                    <!-- Остальные ноутбуки (честное сообщение) -->
+                                    <TextBlock Text="{Binding [pw_bat_unsup], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                                               Visibility="{Binding BatteryLimitUnsupported, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- ===== Страница: Обслуживание ===== -->

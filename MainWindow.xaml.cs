@@ -67,6 +67,7 @@ public partial class MainWindow : Window
         NavInstall.Checked += (_, _) => Vm?.EnsureInstallLoaded(_settings);
         InstTabPc.Checked += (_, _) => Vm?.EnsurePcAppsShown();
         OptTabPrivacy.Checked += (_, _) => Vm?.EnsurePrivacyLoaded();
+        OptTabPower.Checked += (_, _) => Vm?.EnsurePowerLoaded();
         NavDiag.Checked += (_, _) => Vm?.EnsureDiagnosticsLoaded();
         NavMaint.Checked += (_, _) => Vm?.EnsureMaintenanceLoaded();
         MaintTabRp.Checked += (_, _) => Vm?.EnsureRestorePointsLoaded();
@@ -422,6 +423,7 @@ public partial class MainWindow : Window
         ApplyTheme(_isLight);
         Vm?.RefreshRestorePointsVisuals();
         Vm?.RefreshDiskHealthVisuals();
+        Vm?.RefreshPowerVisuals();
         _settings.Theme = _isLight ? "light" : "dark";
         _settings.Save();
     }
