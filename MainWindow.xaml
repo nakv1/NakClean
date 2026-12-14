@@ -197,6 +197,12 @@
                         <TextBlock Text="{Binding [nav_diag], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
+                <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButton}" GroupName="nav">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="🌐" FontSize="16"/>
+                        <TextBlock Text="{Binding [nav_network], Source={x:Static loc:Loc.I}}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </RadioButton>
                 <!-- невидимый пункт «О программе» — открывается иконкой ℹ снизу -->
                 <RadioButton x:Name="NavAbout" GroupName="nav" Visibility="Collapsed"/>
                 </StackPanel>
@@ -3840,6 +3846,423 @@
                     </Grid>
                 </Grid>
 
+
+                <!-- ===== Страница: Сеть и DNS ===== -->
+                <Grid Visibility="{Binding IsChecked, ElementName=NavNetwork, Converter={StaticResource BoolVis}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Заголовок -->
+                    <Grid Grid.Row="0" Margin="6,4,6,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock Text="{Binding [hdr_network], Source={x:Static loc:Loc.I}}" FontSize="22" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding [net_note_dns], Source={x:Static loc:Loc.I}}" Foreground="{DynamicResource MutedBrush}"
+                                       Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsChecked, ElementName=NetTabDns, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Text="{Binding [net_note_repair], Source={x:Static loc:Loc.I}}" Foreground="{DynamicResource MutedBrush}"
+                                       Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsChecked, ElementName=NetTabRepair, Converter={StaticResource BoolVis}}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="↻" Style="{StaticResource GhostButton}" Padding="12,6" FontSize="15"
+                                VerticalAlignment="Top" Command="{Binding RefreshNetworkCommand}"
+                                Visibility="{Binding IsChecked, ElementName=NetTabDns, Converter={StaticResource BoolVis}}"/>
+                    </Grid>
+
+                    <!-- Подвкладки: DNS | Починка сети -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="-4,0,6,10">
+                        <RadioButton x:Name="NetTabDns" Content="{Binding [net_tab_dns], Source={x:Static loc:Loc.I}}"
+                                     Style="{StaticResource NavButton}" GroupName="netsub" IsChecked="True"/>
+                        <RadioButton x:Name="NetTabRepair" Content="{Binding [net_tab_repair], Source={x:Static loc:Loc.I}}"
+                                     Style="{StaticResource NavButton}" GroupName="netsub" Margin="4,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- ===== Подвкладка 1: DNS ===== -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsChecked, ElementName=NetTabDns, Converter={StaticResource BoolVis}}">
+                        <StackPanel Margin="6,0,6,12">
+                            <!-- Текущие настройки DNS -->
+                            <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding [net_cur_title], Source={x:Static loc:Loc.I}}"
+                                                   FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasNetworkAdapters, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="{Binding [net_target_lbl], Source={x:Static loc:Loc.I}}"
+                                                       FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <ComboBox Style="{StaticResource DarkCombo}" ItemContainerStyle="{StaticResource DarkComboItem}"
+                                                      MinWidth="195" Height="30" FontSize="12.5"
+                                                      ItemsSource="{Binding NetworkTargets}"
+                                                      SelectedItem="{Binding SelectedNetworkTarget}"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding NetworkAdapters}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="✓" Foreground="{Binding DotBrush}"
+                                                               FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
+                                                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding DnsText}" Foreground="{DynamicResource MutedBrush}"
+                                                               FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                    <Border Grid.Column="3" Background="{Binding ModeBg}" CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ModeBadge}" Foreground="{Binding ModeFg}" FontSize="11" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="{Binding [net_no_adapters], Source={x:Static loc:Loc.I}}"
+                                               FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                               Visibility="{Binding NoNetworkAdapters, Converter={StaticResource BoolVis}}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Поиск самого быстрого DNS -->
+                            <Border Style="{StaticResource Card}" Padding="16,13" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding [net_find_title], Source={x:Static loc:Loc.I}}" FontSize="14.5" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding [net_find_desc], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding TestAllDnsText}" Style="{StaticResource AccentButton}"
+                                            Padding="16,8" FontSize="13" VerticalAlignment="Center"
+                                            Command="{Binding TestAllDnsCommand}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Сетка 3x2 DNS-провайдеров -->
+                            <ItemsControl ItemsSource="{Binding DnsPresets}" Margin="-5,0,-5,6">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding ApplyCommand}" Cursor="Hand" Margin="5"
+                                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="card" Background="{DynamicResource CardSurface}"
+                                                            BorderBrush="{Binding CardBorder}" BorderThickness="1.5"
+                                                            CornerRadius="14" Padding="14,12">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <Grid Grid.Row="0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                        <Border Background="{Binding ActiveBg}" CornerRadius="5" Padding="6,2" Margin="0,0,4,0"
+                                                                Visibility="{Binding ShowActiveBadge, Converter={StaticResource BoolVis}}">
+                                                            <TextBlock Text="{Binding [net_badge_active], Source={x:Static loc:Loc.I}}"
+                                                                       Foreground="{Binding ActiveFg}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Border Background="{Binding RecommendedBg}" CornerRadius="5" Padding="6,2"
+                                                                Visibility="{Binding ShowRecommendedBadge, Converter={StaticResource BoolVis}}">
+                                                            <TextBlock Text="{Binding [net_badge_rec], Source={x:Static loc:Loc.I}}"
+                                                                       Foreground="{Binding RecommendedFg}" FontSize="10.5" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                        <Border Background="{Binding PingBadgeBg}" CornerRadius="5" Padding="6,2"
+                                                                Visibility="{Binding ShowPingBadge, Converter={StaticResource BoolVis}}">
+                                                            <TextBlock Text="{Binding PingBadgeText}" Foreground="{Binding PingBadgeFg}"
+                                                                       FontSize="10.5" FontWeight="SemiBold"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <TextBlock Grid.Row="1" Text="{Binding Addresses}" FontSize="11.5"
+                                                           Foreground="{DynamicResource AccentTextBrush}" Margin="0,3,0,0"/>
+
+                                                <TextBlock Grid.Row="2" Text="{Binding Description}" FontSize="12"
+                                                           Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,7,0,10"/>
+
+                                                <ItemsControl Grid.Row="3" ItemsSource="{Binding Tags}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{DynamicResource CtrlFillBrush}"
+                                                                    BorderBrush="{DynamicResource CtrlBorderBrush}"
+                                                                    BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="0,0,5,3">
+                                                                <TextBlock Text="{Binding}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Автоматически (DHCP) - компактная полоса под сеткой 3x2 -->
+                            <Border Background="{DynamicResource CardSurface}" BorderBrush="{Binding DhcpCardBorder}"
+                                    BorderThickness="1.5" CornerRadius="14" Padding="16,11" Margin="0,4,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding [net_p_dhcp], Source={x:Static loc:Loc.I}}"
+                                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Background="{Binding DhcpActiveBg}" CornerRadius="5" Padding="6,2" Margin="9,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{Binding IsDhcpActive, Converter={StaticResource BoolVis}}">
+                                                <TextBlock Text="{Binding [net_badge_active], Source={x:Static loc:Loc.I}}"
+                                                           Foreground="{Binding DhcpActiveFg}" FontSize="10.5" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding [net_p_dhcp_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding [net_dhcp_use], Source={x:Static loc:Loc.I}}"
+                                            Style="{StaticResource GhostButton}" Padding="14,7" VerticalAlignment="Center"
+                                            Command="{Binding ApplyDhcpCommand}"
+                                            Visibility="{Binding ShowDhcpUseButton, Converter={StaticResource BoolVis}}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Свой DNS (раскрываемый, удобный ввод IPv4 + умная вставка Ctrl+V) -->
+                            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding [net_custom_title], Source={x:Static loc:Loc.I}}"
+                                                   FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Content="{Binding CustomDnsToggleText}"
+                                                Style="{StaticResource GhostButton}" Padding="14,6"
+                                                Command="{Binding ToggleCustomDnsCommand}"/>
+                                    </Grid>
+
+                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding CustomDnsOpen, Converter={StaticResource BoolVis}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding [net_custom_primary], Source={x:Static loc:Loc.I}}"
+                                                           FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,5"/>
+                                                <Grid Height="36">
+                                                    <ctrl:Ipv4Box x:Name="CustomDnsPrimaryBox"
+                                                                  Address="{Binding CustomDnsPrimary, Mode=TwoWay}"
+                                                                  PlaceholderAddress="1.1.1.1"/>
+                                                    <TextBlock Text="✓" Foreground="{Binding CustomDnsValidBrush}" FontWeight="Bold" FontSize="13"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                               IsHitTestVisible="False"
+                                                               Visibility="{Binding CustomDnsPrimaryValid, Converter={StaticResource BoolVis}}"/>
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding [net_custom_secondary], Source={x:Static loc:Loc.I}}"
+                                                           FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="2,0,0,5"/>
+                                                <Grid Height="36">
+                                                    <ctrl:Ipv4Box x:Name="CustomDnsSecondaryBox"
+                                                                  Address="{Binding CustomDnsSecondary, Mode=TwoWay}"
+                                                                  PlaceholderAddress="1.0.0.1"/>
+                                                    <TextBlock Text="✓" Foreground="{Binding CustomDnsValidBrush}" FontWeight="Bold" FontSize="13"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                               IsHitTestVisible="False"
+                                                               Visibility="{Binding CustomDnsSecondaryValid, Converter={StaticResource BoolVis}}"/>
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <Button Grid.Column="4" Content="✕" Style="{StaticResource GhostButton}"
+                                                    Height="36" Width="36" Padding="0" FontSize="12" VerticalAlignment="Bottom"
+                                                    ToolTip="{Binding [net_custom_clear_tip], Source={x:Static loc:Loc.I}}"
+                                                    Command="{Binding ClearCustomDnsCommand}"
+                                                    Visibility="{Binding HasCustomDnsInput, Converter={StaticResource BoolVis}}"/>
+
+                                            <Button Grid.Column="6" Content="{Binding [net_custom_apply], Source={x:Static loc:Loc.I}}"
+                                                    Style="{StaticResource AccentButton}" Height="36" Padding="18,0" FontSize="13" VerticalAlignment="Bottom"
+                                                    Command="{Binding ApplyCustomDnsCommand}"/>
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding [net_custom_hint], Source={x:Static loc:Loc.I}}"
+                                                   FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="2,8,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===== Подвкладка 2: Починка сети ===== -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsChecked, ElementName=NetTabRepair, Converter={StaticResource BoolVis}}">
+                        <StackPanel Margin="6,0,6,12">
+                            <!-- Проверка связи и потерь -->
+                            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding [net_conn_title], Source={x:Static loc:Loc.I}}" FontSize="14.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding [net_conn_desc], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                       Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{Binding TestConnText}" Style="{StaticResource AccentButton}"
+                                                Padding="16,8" FontSize="13" VerticalAlignment="Center"
+                                                Command="{Binding TestConnectionCommand}"/>
+                                    </Grid>
+
+                                    <StackPanel Margin="0,12,0,0" Visibility="{Binding HasConnectionResults, Converter={StaticResource BoolVis}}">
+                                        <Border Background="{Binding ConnVerdictBg}" CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding ConnVerdictText}" Foreground="{Binding ConnVerdictFg}"
+                                                       FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        </Border>
+
+                                        <ItemsControl ItemsSource="{Binding ConnectionNodes}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource CtrlFillBrush}" BorderBrush="{DynamicResource CtrlBorderBrush}"
+                                                            BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,3">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="170"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="{Binding TargetIp}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding MetricsText}" FontSize="12.5"
+                                                                       Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="8,0"/>
+                                                            <Border Grid.Column="2" Background="{Binding StatusBg}" CornerRadius="5" Padding="8,3" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusFg}" FontSize="11" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4 карточки быстрой починки -->
+                            <Border Style="{StaticResource Card}" Margin="0,4" Padding="16,13">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding [net_rep_flush_t], Source={x:Static loc:Loc.I}}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding [net_rep_flush_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding [net_rep_flush_btn], Source={x:Static loc:Loc.I}}"
+                                            Style="{StaticResource GhostButton}" Padding="16,8" VerticalAlignment="Center"
+                                            Command="{Binding FlushDnsCommand}"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,4" Padding="16,13">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding [net_rep_renew_t], Source={x:Static loc:Loc.I}}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding [net_rep_renew_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding [net_rep_renew_btn], Source={x:Static loc:Loc.I}}"
+                                            Style="{StaticResource GhostButton}" Padding="16,8" VerticalAlignment="Center"
+                                            Command="{Binding RenewIpCommand}"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,4" Padding="16,13">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding [net_rep_winsock_t], Source={x:Static loc:Loc.I}}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding [net_rep_winsock_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding [net_rep_winsock_btn], Source={x:Static loc:Loc.I}}"
+                                            Style="{StaticResource GhostButton}" Padding="16,8" VerticalAlignment="Center"
+                                            Command="{Binding ResetWinsockCommand}"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,4" Padding="16,13">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding [net_rep_tcpip_t], Source={x:Static loc:Loc.I}}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding [net_rep_tcpip_d], Source={x:Static loc:Loc.I}}" FontSize="12"
+                                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{Binding [net_rep_tcpip_btn], Source={x:Static loc:Loc.I}}"
+                                            Style="{StaticResource GhostButton}" Padding="16,8" VerticalAlignment="Center"
+                                            Command="{Binding ResetTcpIpCommand}"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
 
                 <!-- ===== Страница: О программе ===== -->
                 <Grid Visibility="{Binding IsChecked, ElementName=NavAbout, Converter={StaticResource BoolVis}}">

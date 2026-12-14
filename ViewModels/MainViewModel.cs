@@ -226,6 +226,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InitRestorePoints();
         InitPower();
         InitDebloat();
+        InitNetwork();
 
         BuildMaintenanceTasks();
 
@@ -1282,6 +1283,7 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshRestorePointsVisuals();
         RefreshPowerVisuals();
         RefreshDebloatVisuals();
+        RefreshNetworkVisuals();
 
         // запуск: колонка «Вкл» (Да/Нет), задачи, службы, контекстное меню
         foreach (var s in StartupEntries) s.RaiseLocalized();

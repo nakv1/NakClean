@@ -70,6 +70,11 @@ public partial class MainWindow : Window
         OptTabPrivacy.Checked += (_, _) => Vm?.EnsurePrivacyLoaded();
         OptTabPower.Checked += (_, _) => Vm?.EnsurePowerLoaded();
         NavDiag.Checked += (_, _) => Vm?.EnsureDiagnosticsLoaded();
+        NavNetwork.Checked += (_, _) => Vm?.EnsureNetworkLoaded();
+        CustomDnsPrimaryBox.SmartPasted += text => Vm?.HandleCustomDnsPaste(text, isPrimaryField: true) == true;
+        CustomDnsSecondaryBox.SmartPasted += text => Vm?.HandleCustomDnsPaste(text, isPrimaryField: false) == true;
+        CustomDnsPrimaryBox.EnterPressed += () => { if (Vm?.ApplyCustomDnsCommand.CanExecute(null) == true) Vm.ApplyCustomDnsCommand.Execute(null); };
+        CustomDnsSecondaryBox.EnterPressed += () => { if (Vm?.ApplyCustomDnsCommand.CanExecute(null) == true) Vm.ApplyCustomDnsCommand.Execute(null); };
         NavMaint.Checked += (_, _) => Vm?.EnsureMaintenanceLoaded();
         MaintTabRp.Checked += (_, _) => Vm?.EnsureRestorePointsLoaded();
         RgTabBackups.Checked += (_, _) => Vm?.RefreshBackups();
@@ -86,7 +91,7 @@ public partial class MainWindow : Window
 
         // плавный fade контента при смене вкладки
         foreach (var nav in new[] { NavDash, NavCheck, NavClean, NavOptimize, NavMaint,
-                                    NavRegistry, NavStartup, NavApps, NavInstall, NavFiles, NavRecovery, NavDiag, NavAbout })
+                                    NavRegistry, NavStartup, NavApps, NavInstall, NavFiles, NavRecovery, NavDiag, NavNetwork, NavAbout })
             nav.Checked += (_, _) => FadeContent();
 
         // адаптивное число колонок каталога: 2 просторные в обычном окне, 3 - в широком/развёрнутом
@@ -426,6 +431,7 @@ public partial class MainWindow : Window
         Vm?.RefreshDiskHealthVisuals();
         Vm?.RefreshPowerVisuals();
         Vm?.RefreshDebloatVisuals();
+        Vm?.RefreshNetworkVisuals();
         _settings.Theme = _isLight ? "light" : "dark";
         _settings.Save();
     }
