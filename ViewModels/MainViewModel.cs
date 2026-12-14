@@ -223,6 +223,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InitFeedback();
         InitPrivacy();
         InitDuplicates();
+        InitRestorePoints();
 
         BuildMaintenanceTasks();
 
@@ -1273,9 +1274,10 @@ public sealed partial class MainViewModel : ViewModelBase
         foreach (var b in RegBackups) b.RaiseLocalized();
         BackupNote = Loc.I["rb_note"];
 
-        // обслуживание: названия/описания карточек
+        // обслуживание: названия/описания карточек и точки восстановления
         foreach (var m in MaintenanceTasks) m.RaiseLocalized();
         UpdateMemTestInfo();
+        RefreshRestorePointsVisuals();
 
         // запуск: колонка «Вкл» (Да/Нет), задачи, службы, контекстное меню
         foreach (var s in StartupEntries) s.RaiseLocalized();
@@ -2584,9 +2586,69 @@ public sealed partial class MainViewModel : ViewModelBase
         }
 
         RemoveFromScan(path, owner0);
+        RemovePathFromDuplicates(path);
         RefreshSearch();
         ScanStatus = string.Format(Loc.I["fs_del_done"], name);
         ToastService.Ok(string.Format(Loc.I["fs_del_toast"], name));
+    }
+
+    public async Task ShredFileAsync(string path)
+    {
+        string name = System.IO.Path.GetFileName(path.TrimEnd('\\'));
+        if (RecycleBin.IsProtected(path))
+        {
+            System.Windows.MessageBox.Show(string.Format(Loc.I["fs_del_protected"], name), "NakClean",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            return;
+        }
+        if (System.IO.Directory.Exists(path) || !System.IO.File.Exists(path))
+        {
+            ToastService.Warn(Loc.I["fs_shred_only_file"]);
+            return;
+        }
+
+        long size = 0;
+        try { size = new System.IO.FileInfo(path).Length; } catch { }
+        bool onSsd = FileShredderService.IsOnSsd(path);
+
+        string ssdNote = onSsd ? ("\n\n" + Loc.I["fs_shred_ssd_note"]) : "";
+        string question = string.Format(Loc.I["fs_shred_q"], name, Format.Bytes(size), ssdNote);
+
+        if (System.Windows.MessageBox.Show(question, "NakClean",
+                System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+                System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes)
+            return;
+
+        var (owner0, _) = LocateInScan(path);
+        ScanStatus = string.Format(Loc.I["fs_shred_working"], name);
+
+        var res = await Task.Run(() => FileShredderService.ShredFile(path));
+        switch (res)
+        {
+            case ShredResult.Success:
+                RemoveFromScan(path, owner0);
+                RemovePathFromDuplicates(path);
+                RefreshSearch();
+                ScanStatus = string.Format(Loc.I["fs_shred_done"], name);
+                ToastService.Ok(string.Format(Loc.I["fs_shred_toast"], name));
+                break;
+            case ShredResult.Protected:
+                System.Windows.MessageBox.Show(string.Format(Loc.I["fs_del_protected"], name), "NakClean",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                break;
+            case ShredResult.NotRegularFile:
+                ScanStatus = Loc.I["fs_shred_only_file"];
+                ToastService.Warn(ScanStatus);
+                break;
+            case ShredResult.InUseOrDenied:
+                ScanStatus = string.Format(Loc.I["fs_del_fail"], name);
+                ToastService.Error(ScanStatus);
+                break;
+            default:
+                ScanStatus = string.Format(Loc.I["fs_shred_fail"], name);
+                ToastService.Error(ScanStatus);
+                break;
+        }
     }
 
     /// <summary>Найти в результате анализа папку-владельца и (если это папка) сам узел.</summary>

@@ -390,4 +390,26 @@ public sealed partial class MainViewModel
             OnPropertyChanged(nameof(DupEmptyVisible));
         }
     }
+
+    internal void RemovePathFromDuplicates(string path)
+    {
+        if (DupGroups.Count == 0 || string.IsNullOrWhiteSpace(path)) return;
+        bool changed = false;
+        for (int i = DupGroups.Count - 1; i >= 0; i--)
+        {
+            var g = DupGroups[i];
+            var match = g.Files.FirstOrDefault(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (match is null) continue;
+            g.Files.Remove(match);
+            changed = true;
+            if (g.Files.Count < 2) DupGroups.RemoveAt(i);
+            else g.RefreshHeader();
+        }
+        if (changed)
+        {
+            OnPropertyChanged(nameof(HasDupGroups));
+            UpdateDupSelectionStats();
+            UpdateDupSummary();
+        }
+    }
 }

@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         OptTabPrivacy.Checked += (_, _) => Vm?.EnsurePrivacyLoaded();
         NavDiag.Checked += (_, _) => Vm?.EnsureDiagnosticsLoaded();
         NavMaint.Checked += (_, _) => Vm?.EnsureMaintenanceLoaded();
+        MaintTabRp.Checked += (_, _) => Vm?.EnsureRestorePointsLoaded();
         RgTabBackups.Checked += (_, _) => Vm?.RefreshBackups();
 
         // поиск по имени: диски читаются при первом открытии; при возврате к поиску
@@ -262,6 +263,8 @@ public partial class MainWindow : Window
         menu.Items.Add(Mk(Loc.I["ctx_copypath"], () => Clipboard.SetText(path)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Mk(Loc.I["ctx_recycle"], () => Vm?.DeleteToRecycle(path, _hwnd)));
+        if (!isFolder)
+            menu.Items.Add(Mk(Loc.I["ctx_shred"], () => _ = Vm?.ShredFileAsync(path)));
         menu.Items.Add(Mk(Loc.I["ctx_props"], () => SHObjectProperties(_hwnd, 2 /*SHOP_FILEPATH*/, path, null)));
 
         menu.IsOpen = true;
@@ -417,6 +420,7 @@ public partial class MainWindow : Window
     {
         _isLight = !_isLight;
         ApplyTheme(_isLight);
+        Vm?.RefreshRestorePointsVisuals();
         _settings.Theme = _isLight ? "light" : "dark";
         _settings.Save();
     }
